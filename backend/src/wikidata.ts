@@ -299,6 +299,9 @@ const GAME_ITEM = /\b(?:video ?game|game)s?\b/i;
 const SERIES_ITEM = /\b(series|franchise)\b/i;
 const artistCache = new Map<string, { facts: string[]; at: number }>();
 
+// Wikidata sometimes gives a building as the place of birth instead of a town
+const BUILDING_PLACE = /\b(hospital|clinic|infirmary|maternity home|medical cent(?:er|re)|nursing home|sanatorium)\b/i;
+
 /** Up to two plain facts about a performer or a game from its Wikidata item */
 export function artistFactsFromEntity(e: Entity, labels: Record<string, Entity>, box: Infobox | null = null): string[] {
   const name = anyLabel(e);
@@ -321,7 +324,8 @@ export function artistFactsFromEntity(e: Entity, labels: Record<string, Entity>,
   const active = person ? [] : years("P2031");
   const when = born.length === 1 && (!active.length || (active.length === 1 && active[0] === born[0])) && boxBacksYear(box, born[0] as string, person) ? born[0] : null;
   // A place the artist's own article (`box`) gives otherwise is left out: Wikidata may name another city
-  const place = named(person ? "P19" : "P740").filter((p) => boxBacksPlace(box, p, person))[0];
+  // A building is no place to be born "in" (Chase Farm Hospital, #592): the year alone then
+  const place = named(person ? "P19" : "P740").filter((p) => !BUILDING_PLACE.test(p) && boxBacksPlace(box, p, person))[0];
   // "formed in the United States", not "in United States"
   const where = place && /^(United States|United Kingdom|United Arab Emirates|Netherlands|Philippines|Czech Republic|Dominican Republic|Bahamas|Gambia|Maldives)\b/.test(place) ? `the ${place}` : place;
   const verb = person ? "was born" : "formed";
