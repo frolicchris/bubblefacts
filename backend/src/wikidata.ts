@@ -338,7 +338,7 @@ export function artistFactsFromEntity(e: Entity, labels: Record<string, Entity>,
 }
 
 // A film, show or book: a game labeled like one that came out first is its tie-in (#587)
-const SCREEN_ITEM = /\b(film|movie|television series|tv series|animated series|anime|manga|novel|book|musical|media franchise)\b/i;
+const SCREEN_ITEM = /\b(film|movie|television series|tv series|animated series|anime|manga|novel|book|musical)\b/i;
 const itemYear = (desc: string) => Number(/\b(1[89]\d\d|20\d\d)\b/.exec(desc)?.[1] ?? NaN);
 
 /** The one performer or game labeled exactly `want` (not an alias); two (a band and a game, a remake) give none, nor a tie-in game */

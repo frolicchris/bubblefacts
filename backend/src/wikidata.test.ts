@@ -693,6 +693,10 @@ describe("pickArtistOrGame (#256)", () => {
     // A band beside a film keeps its facts
     const band = { id: "Q8", label: "Moth Choir", description: "American indie band" };
     expect(pickArtistOrGame([band, { id: "Q9", label: "Moth Choir", description: "2001 film" }], "moth choir")?.id).toBe("Q8");
+    // A franchise grown from the game, with no year, is not a work the game was based on
+    const first = { id: "Q10", label: "Lantern Keep", description: "2004 video game" };
+    const franchise = { id: "Q11", label: "Lantern Keep", description: "media franchise" };
+    expect(pickArtistOrGame([first, franchise, { id: "Q12", label: "Lantern Keep", description: "2020 film" }], "lantern keep")?.id).toBe("Q10");
   });
 });
 
