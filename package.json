@@ -193,6 +193,9 @@
     "twitchClientId": "omqbs0mryllbx6n7uzw9k9rldzq2cy"
   },
   "overrides": {
-    "minimatch@>=7 <11.0.1": "^11.0.1"
+    "minimatch@>=7 <11.0.1": "^11.0.1",
+    "cmake-js": {
+      "tar": "^8.0.0"
+    }
   }
 }
