@@ -67,6 +67,9 @@ describe("factsFromInfobox", () => {
     expect(texts("Paper Lantern (Moth Choir song)", `{{Infobox song\n| name = Paper Lantern\n| label = Gullwing, M 1140\n}}`)).toEqual([
       '"Paper Lantern" was released on Gullwing.',
     ]);
+    expect(texts("Paper Lantern (Moth Choir song)", `{{Infobox song\n| name = Paper Lantern\n| label = Gullwing 18570\n}}`)).toEqual([
+      '"Paper Lantern" was released on Gullwing.',
+    ]);
   });
 
   it("writes a game's composers, makers, year and platforms, naming the game", () => {
