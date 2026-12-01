@@ -185,9 +185,12 @@ export function factsFromEntity(song: Entity, labels: Record<string, Entity>, ti
   // A later year than the song's album is a single's: the song came out with the album
   const dated = told ? told === first : box === undefined || !yearOnly(song);
   const y = first && (!described.length || described.includes(first)) && dated && !(album && album < first) ? first : null;
-  // Not a disambiguation page or list ("Wikimedia ..."), whose label may be "-"
+  // A release, or an item with no description: not a page or list ("Wikimedia ...", "singles discography") or a country
   const partOf = itemIds(song, "P361")
-    .filter((id) => !/^Wikimedia\b/i.test(labels[id]?.descriptions?.en?.value ?? ""))
+    .filter((id) => {
+      const about = labels[id]?.descriptions?.en?.value ?? "";
+      return !about || (RELEASE_ITEM.test(about) && !/^Wikimedia\b|\bdiscography\b/i.test(about));
+    })
     .map((id) => cleanLabel(label(labels[id])))
     .filter(Boolean);
   if (y && partOf.length) facts.push(...fitOrSplit(`${q} came out in ${y} and appears on ${partOf[0]}.`, [`${q} came out in ${y}.`, `${q} appears on ${partOf[0]}.`]));
