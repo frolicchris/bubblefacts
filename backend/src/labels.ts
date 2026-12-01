@@ -10,10 +10,16 @@ export function isPlaceholderLabel(name: string): boolean {
   return SELF_RELEASED.test(n) || NO_LABEL.test(n);
 }
 
+// A catalog number in the label slot: alone ("Motown, M 1140") or after the label ("Decca 18570")
+const CATALOG_NUMBER = /^[A-Z]{0,3}[ -]?\d[\d -]*[A-Z]?$/i;
+const TRAILING_CATALOG_NUMBER = /\s+\d[\d-]{2,}$/;
+
 /** The labels that are labels, and whether the list said self-released */
 export function realLabels(names: string[]): { labels: string[]; selfReleased: boolean } {
   return {
-    labels: names.filter((n) => !isPlaceholderLabel(n)),
+    labels: names
+      .filter((n) => !isPlaceholderLabel(n) && !CATALOG_NUMBER.test(n.trim()))
+      .map((n) => n.trim().replace(TRAILING_CATALOG_NUMBER, "")),
     selfReleased: names.some((n) => SELF_RELEASED.test(n.trim().replace(/\.$/, ""))),
   };
 }

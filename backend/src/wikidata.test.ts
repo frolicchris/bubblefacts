@@ -342,6 +342,13 @@ describe("basic facts in one bubble (#256)", () => {
     expect(factsFromEntity(item({ ...year, P361: [{ id: "Q4" }] }), named(["Q4", "–"]), "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
   });
 
+  it("says a song appears only on a release, not a country or a discography list", () => {
+    const L = { Q2: { id: "Q2", labels: { en: { value: "Northland" } }, descriptions: { en: { value: "country in Northern Europe" } } }, Q3: { id: "Q3", labels: { en: { value: "Moth Choir singles discography" } }, descriptions: { en: { value: "singles discography" } } }, Q4: { id: "Q4", labels: { en: { value: "Paper Boats" } }, descriptions: { en: { value: "2004 studio album by Moth Choir" } } } };
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q2" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q3" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q2" }, { id: "Q4" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004 and appears on Paper Boats.']);
+  });
+
   it("keeps a single fact when only one value is known", () => {
     expect(factsFromEntity(item(year), {}, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
     expect(factsFromEntity(item({ P361: [{ id: "Q2" }] }), named(["Q2", "Paper Boats"]), "Harbor Lights")).toEqual(['"Harbor Lights" appears on Paper Boats.']);
