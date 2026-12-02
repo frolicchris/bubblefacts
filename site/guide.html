@@ -26,8 +26,8 @@
   <meta name="twitter:image" content="https://bubblefacts.frolic.org/assets/social-preview.png">
   <meta name="twitter:image:alt" content="Three game-style fact boxes about the Song of Storms and a gold Now Playing bubble.">
 
-  <link rel="stylesheet" href="assets/site.css?v=2.3.0-beta.1">
-  <script src="assets/site.js?v=2.3.0-beta.1" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=2edc2eb89e">
+  <script src="assets/site.js?v=a8efb41114" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,6 +66,7 @@
             <li><a href="#make-it-yours">Make it yours (any time)</a></li>
           </ul>
           <p style="margin-top:0.75rem">Also on this page: <a href="#song-list-se">Use StreamElements instead</a>, <a href="#song-list-file">Follow a now playing file</a>, <a href="#custom-facts">Custom facts</a>, <a href="#bubble-style">How bubbles look</a>, <a href="#prepare">Prepare my songs</a>, <a href="#wrong-fact">If a fact is wrong</a> and <a href="#ai">Who writes the facts</a>.</p>
+          <p>Quick setup for one song source: <a href="streamersonglist.html">StreamerSongList</a>, <a href="streamelements.html">StreamElements</a>, <a href="nightbot.html">Nightbot</a>, <a href="streamling.html">Streamling</a> or <a href="now-playing-file.html">a now playing file</a>.</p>
           <p>Stuck? See <a href="troubleshooting.html">Troubleshooting</a>.</p>
         </nav>
 
@@ -93,6 +94,7 @@
             <p>On older Macs: <strong>right-click</strong> BubbleFacts (or Control-click), choose <span class="ui">Open</span>, then click <span class="ui">Open</span> again. You only need to do this once.</p>
 
             <h3 id="install-windows">Windows</h3>
+            <p>Easiest: get BubbleFacts from the <a href="https://apps.microsoft.com/detail/9PP5TXRLTF4Z">Microsoft Store</a>. It installs with no warnings, so you can skip these steps. If you downloaded the installer instead:</p>
             <ol>
               <li>Open the BubbleFacts <span class="ui">.exe</span> file from your Downloads folder. If your browser says the file isn't commonly downloaded: in Microsoft Edge, point at the download, click <span class="ui">…</span>, then <span class="ui">Keep</span>, <span class="ui">Show more</span> and <span class="ui">Keep anyway</span>.</li>
               <li>Windows may show a blue box saying <span class="ui">Windows protected your PC</span>. Click <span class="ui">More info</span>, then <span class="ui">Run anyway</span>.</li>
@@ -162,7 +164,7 @@
             </ol>
             <p>The JWT token works like a password. Keep it off your stream and out of screenshots.</p>
             <p>StreamElements only knows each request's YouTube video title, such as "Artist - Song (Official Video)". BubbleFacts reads the artist and song out of it, so clearly titled videos get the best facts. There are no live learns with StreamElements, so that setting is hidden.</p>
-            <p>To switch later, or to paste a new token, open <span class="ui">Settings</span>, then <span class="ui">Your song list</span>, and click <span class="ui">Save</span>.</p>
+            <p>To switch later, or to paste a new token, open <span class="ui">Settings</span>, then <span class="ui">Song list</span>, and click <span class="ui">Save</span>.</p>
 
             <h3 id="song-list-file">Follow a now playing file instead</h3>
             <p>Does your music app write the song that's playing to a text file? BubbleFacts can follow that file, with no sign-in and no token. DJs: most DJ software needs a helper app to write that file. Brand-new club tracks may get fewer facts, since BubbleFacts needs an article or database entry to work from.</p>
@@ -170,12 +172,16 @@
               <li>Under <span class="ui">Where do your song requests come from?</span>, choose <span class="ui">Now playing file</span>.</li>
               <li>Using Streamling on Windows? Leave <span class="ui">Streamling</span> picked. BubbleFacts reads the file Streamling keeps in your Documents folder, so there is nothing to choose.</li>
               <li>Using Nightbot's desktop app on Windows or Mac? Pick <span class="ui">Nightbot</span>. BubbleFacts reads the newest song file Nightbot keeps in <span class="ui">Documents/Nightbot</span>, so there is nothing to choose. Keep Nightbot's desktop app running while you play, since it writes the file.</li>
+              <li>A DJ using <a href="https://whatsnowplaying.github.io/whats-now-playing/">What's Now Playing</a> on Windows, Mac or Linux? Pick <span class="ui">What's Now Playing</span>. BubbleFacts reads the file it keeps in <span class="ui">Documents/WhatsNowPlaying</span>, so there is nothing to choose. Keep What's Now Playing running while you play, and leave its <span class="ui">Text Template</span> as it came.</li>
               <li>Using another app? Pick <span class="ui">Another app's file</span>, click <span class="ui">Choose file</span>, and select the text file your app writes the song to. Using the <a href="https://nowplayingapp.com/">Now Playing app</a>? In that app, add a File Output with the template <code>{{artist}} - {{title}}</code>, then choose that file here. File Output needs the app's Pro version.</li>
               <li>Tell BubbleFacts how the line reads: <span class="ui">Artist - Title</span>, or <span class="ui">Title only</span>.</li>
               <li>Click <span class="ui">Continue</span>, and setup moves on.</li>
             </ol>
             <p>The app shows which folder it reads (your OneDrive Documents folder, if that's where yours lives). The <span class="ui">Songs</span> light says <span class="ui">Following your file</span> while a song is in it, and <span class="ui">Watching your file</span> when there isn't one. An empty file means no song is playing, and so does a file that hasn't changed in 15 minutes. A file says nothing about who requested a song, so there are no live learns with it.</p>
             <p>A line with only a title, like "Song - Official Music Video", gets an artist only when exactly one artist has a recording with that title. Common titles stay without one. That song gets basic facts from the music databases, without written captions.</p>
+
+            <h3 id="song-list-next">When a song ends</h3>
+            <p>BubbleFacts follows your song list and never changes it. The StreamElements and Nightbot players move on to the next request by themselves. A StreamerSongList queue waits until someone marks the song played: hands on your instrument? A mod or a stream bot can do it with <code>!setPlayed</code>. To skip a song early, StreamElements takes <code>!skip</code> and Nightbot <code>!songs skip</code>. See <a href="mark-played.html">Move your song list on without the mouse</a> for each song source and who can use it. If nobody does, BubbleFacts stops that song's bubbles after a while and starts again with your next song (see <a href="mark-played.html#forgot">If nobody moves it on</a>).</p>
 
             <div class="note">
               <p class="note-title">Your sign-in stays private</p>
@@ -221,7 +227,7 @@
                         <button type="button" class="btn btn-secondary btn-small" data-copy="1920" hidden>Copy</button></div>
                       <div class="copy-row">Height <code>1080</code>
                         <button type="button" class="btn btn-secondary btn-small" data-copy="1080" hidden>Copy</button></div>
-                      Not sure? In OBS, open <span class="ui">Settings</span>, then <span class="ui">Video</span>, and look at <span class="ui">Base (Canvas) Resolution</span>.
+                      Not sure? In OBS, open <span class="ui">Settings</span>, then <span class="ui">Video</span>, and look at <span class="ui">Base (Canvas) Resolution</span>. If yours is another size, like 1440 by 1080, use that here, and once setup is done type it in BubbleFacts too: <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, <span class="ui">Canvas size</span>. Bubbles then fit it.
                     </li>
                     <li>Click <span class="ui">OK</span>.</li>
                   </ol>
@@ -246,7 +252,7 @@
               <li>In the vertical <span class="ui">Sources</span> list, click <span class="ui">+</span> and choose <span class="ui">Browser</span>. Name it "BubbleFacts Vertical" and click <span class="ui">OK</span>.</li>
               <li>In BubbleFacts, open <span class="ui">Settings</span>, then <span class="ui">Vertical stream</span>, then <span class="ui">Using Aitum Vertical, or a second canvas?</span>, and click <span class="ui">Copy</span>.</li>
               <li>In OBS, check <span class="ui">Local file</span>, click <span class="ui">Browse</span> and choose the file at the location you copied.</li>
-              <li>Set <span class="ui">Width</span> to <span class="ui">1080</span> and <span class="ui">Height</span> to <span class="ui">1920</span>, and click <span class="ui">OK</span>.</li>
+              <li>Set <span class="ui">Width</span> to <span class="ui">1080</span> and <span class="ui">Height</span> to <span class="ui">1920</span>, and click <span class="ui">OK</span>. Is your vertical canvas another size, like 1080 by 1350? Use that, and type it in BubbleFacts under <span class="ui">Vertical stream</span>, <span class="ui">Vertical canvas size</span>: the steps there then show your numbers.</li>
             </ol>
             <p><strong>On Twitch, landscape and vertical at once</strong> (Twitch calls this Dual Format): people watching on a computer see your usual layout, and people holding a phone upright see the vertical one. You need OBS 32 or newer and the free Aitum Vertical plugin. Twitch's own steps are in <a href="https://help.twitch.tv/s/article/dual-format-vertical-video">Dual Format Streaming on Twitch</a>; in short:</p>
             <ol>
@@ -257,7 +263,7 @@
               <li>Click <span class="ui">Start Streaming</span> as usual. Both layouts go live together.</li>
             </ol>
             <p>To check, watch your stream in the Twitch app on your phone, held upright. Viewers can make Twitch's chat taller; bubbles stay clear of it either way.</p>
-            <p>Click <span class="ui">Show a test bubble</span> on the dashboard: it shows on both overlays. If the vertical one says to set the width and height, open the source's properties in OBS and set 1080 and 1920.</p>
+            <p>Click <span class="ui">Show a test bubble</span> on the dashboard: it shows on both overlays. If the vertical one says to set the width and height, open the source's properties in OBS and set the two numbers it shows (1080 and 1920, unless you typed another <span class="ui">Vertical canvas size</span>).</p>
             <p>Under <span class="ui">Vertical stream</span> you can also choose its own <span class="ui">Bubble size on the vertical stream</span>, and whether bubbles show <span class="ui">Near the top</span> or <span class="ui">Just above the chat</span>. On a phone screen there's room for one bubble at a time, so each new one replaces the last.</p>
           </div>
         </div>
@@ -309,7 +315,7 @@
               <li><strong>It fixes itself.</strong> If something inside the app gets stuck, it restarts that part on its own, so you can keep playing.</li>
               <li><strong>Wrong fact?</strong> Click <span class="ui">Wrong</span> next to it on the dashboard. See <a href="#wrong-fact">If a fact is wrong</a>.</li>
               <li><strong>Something else wrong?</strong> Open <span class="ui">Help and troubleshooting</span> and click <span class="ui">Report a problem</span>. A report opens on GitHub in your browser for you to read before you send it. You need a free GitHub account. See <a href="privacy.html#reports">how reports work</a>.</li>
-              <li><strong>New versions.</strong> When one is out, the app tells you. Click <span class="ui">Update now</span>, then <span class="ui">Install now</span> between songs. Your settings are kept. To try betas before everyone else, choose <span class="ui">Beta</span> under <span class="ui">Settings</span>, then <span class="ui">General</span>, then <span class="ui">Updates</span>. See <a href="download.html#update">Updating</a> and <a href="changelog.html">what's new</a>.</li>
+              <li><strong>New versions.</strong> When one is out, the app tells you. Click <span class="ui">Update now</span>, then <span class="ui">Install now</span> between songs. Your settings are kept. To try betas before everyone else, choose <span class="ui">Beta</span> under <span class="ui">Settings</span>, then <span class="ui">General</span>, then <span class="ui">Updates</span>. The Microsoft Store version is updated by the Store instead, and has no betas. See <a href="download.html#update">Updating</a> and <a href="changelog.html">what's new</a>.</li>
             </ul>
 
             <h3 id="wrong-fact">If a fact is wrong</h3>
@@ -355,7 +361,7 @@
             <ol>
               <li>In the app, open <span class="ui">Settings</span>, then <span class="ui">Custom facts</span>.</li>
               <li>In <span class="ui">Your own facts</span>, type one fact per line.</li>
-              <li>Optional: facts about your original pieces go under <span class="ui">You and your music</span>. Check <span class="ui">I play my own compositions</span>, then type them in <span class="ui">About your own compositions</span> just below. These show when the song's artist is your channel name or <span class="ui">Your name on stream</span>, so a friend's piece never gets them.</li>
+              <li>Optional: facts about your original pieces go under <span class="ui">Settings</span>, then <span class="ui">Your music</span>. Check <span class="ui">I play my own compositions</span>, then type them in <span class="ui">About your own compositions</span> just below. These show when the song's artist is your channel name or <span class="ui">Your name on stream</span>, so a friend's piece never gets them.</li>
             </ol>
             <p>Your custom facts take turns, and one that showed in the last hour waits, so a song may get fewer bubbles instead of a repeat. Five or more custom facts keep the bubbles full.</p>
 
@@ -365,10 +371,10 @@
               <li>While the song plays, click <span class="ui">Add facts for this song</span> under <span class="ui">On stream now</span> (it says <span class="ui">Edit your facts for this song</span> once you have some). Getting ready before a show? Click <span class="ui">Add facts for another song</span> (or <span class="ui">Add facts for a song</span> when nothing is playing) and start typing the title. With StreamerSongList, songs from your list that match show up under it; pick one with the mouse or the arrow keys and Enter, and the title and artist fill in exactly as your list has them. Not on your list, or using StreamElements? Type the title and the artist or game as they'll appear on the request.</li>
               <li>Optional: under <span class="ui">Who wrote it?</span>, type the songwriter, but only if you're sure. BubbleFacts never guesses who wrote a song.</li>
               <li>Optional: add their link, like their Twitch page. It always gets its own bubble: "More from" the songwriter you named, or "More from this song's creator" if you didn't name one.</li>
-              <li>Another music content creator's song? Once the artist ends with their @name (like "Jane (@janeplayskeys)") or their link is their Twitch page, click <span class="ui">Fill from their Twitch About</span> to add the text from their channel's About, then check it and edit it. The first time, connect Twitch in <span class="ui">Settings</span>, under <span class="ui">You and your music</span>: Twitch opens with a code already filled in. Check it matches the one BubbleFacts shows, then click <span class="ui">Authorize</span>.</li>
+              <li>Another music content creator's song? Once the artist ends with their @name (like "Jane (@janeplayskeys)") or their link is their Twitch page, click <span class="ui">Fill from their Twitch About</span> to add the text from their channel's About, then check it and edit it. The first time, connect Twitch in <span class="ui">Settings</span>, then <span class="ui">Your music</span>: Twitch opens with a code already filled in. Check it matches the one BubbleFacts shows, then click <span class="ui">Authorize</span>.</li>
               <li>Type your facts, one per box (<span class="ui">Add another fact</span> gives you another box), and click <span class="ui">Save and show</span>. About 160 characters fit in a bubble. A fact can be up to 300 characters, and a song can have up to 20 facts; the editor shows a count as you get close.</li>
             </ol>
-            <p id="twitch-about">With Twitch connected, you often won't need to. BubbleFacts shows a line or two from a Twitch channel's About, starting "From their Twitch About:", in two cases: the artist ends with an @name and the Twitch channel by that name is a music channel, or no source knows the song and its artist is one name that exactly matches a channel. A song with facts you added keeps yours instead. If it found the wrong channel, click <span class="ui">Wrong</span>. To turn this off, uncheck <span class="ui">Show a line from an artist's Twitch About</span> in <span class="ui">Settings</span>, under <span class="ui">You and your music</span>.</p>
+            <p id="twitch-about">With Twitch connected, you often won't need to. BubbleFacts shows a line or two from a Twitch channel's About, starting "From their Twitch About:", in two cases: the artist ends with an @name and the Twitch channel by that name is a music channel, or no source knows the song and its artist is one name that exactly matches a channel. A song with facts you added keeps yours instead. If it found the wrong channel, click <span class="ui">Wrong</span>. To turn this off, uncheck <span class="ui">Show a line from an artist's Twitch About</span> in <span class="ui">Settings</span>, then <span class="ui">Your music</span>.</p>
             <p id="no-facts">Want no facts at all for a song, or for everything by one artist? Check <span class="ui">No facts for this song</span> or <span class="ui">No facts for this artist</span> in the same place, or click them under <span class="ui">Earlier songs</span> after the song. BubbleFacts then looks nothing up for it, and only your own facts show.</p>
             <p id="not-music">Playing commercials, station IDs or jingles between songs? BubbleFacts skips a track with no bubbles when its title says what it is, like "Moonbrew Cola (Commercial)", "(Jingle)" or "Station ID", or when its artist is "Commercials". A track without those words looks like any song, so add one to its title in your music player, or use the switches above.</p>
             <p>Every song you've done this for is listed in <span class="ui">Settings</span>, under <span class="ui">Songs with their own facts</span>, with <span class="ui">Edit</span> and <span class="ui">Remove</span>.</p>
@@ -377,7 +383,7 @@
             <h3 id="bubbles">Where bubbles go, and how they look</h3>
             <ul>
               <li><strong>Bubbles covering your camera or keyboard?</strong> In <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, set <span class="ui">Where bubbles appear</span> to the top, bottom, left or right. To have every bubble show in the same place, choose one spot, like <span class="ui">Top right</span> or <span class="ui">Bottom center</span>: each new bubble replaces the last one there. For anything finer, resize and move the BubbleFacts source in OBS.</li>
-              <li><strong>Bubble size.</strong> The bubbles grow and shrink with the source, so they look the same on a 720p, 1080p or 4K canvas. If viewers on phones find them small, open <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, and set <span class="ui">Bubble size</span> to <span class="ui">Large</span> or <span class="ui">Larger</span>. The new size shows on stream as soon as you save.</li>
+              <li><strong>Bubble size.</strong> The bubbles grow and shrink with the source, so they look the same on a 720p, 1080p or 4K canvas. On a canvas of another shape, like 1440 by 1080 or a square one, type its size under <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, <span class="ui">Canvas size</span>, so no bubble runs off the edge. If viewers on phones find them small, open <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, and set <span class="ui">Bubble size</span> to <span class="ui">Large</span> or <span class="ui">Larger</span>. The new size shows on stream as soon as you save.</li>
               <li><strong>Want viewers to know where the facts come from?</strong> <span class="ui">Now and then, show where the facts come from</span> is on to start with. It adds one extra bubble when the first song's facts start, then about every 5 songs, for viewers who join later. To show it less often, uncheck it in <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>. It still shows when you click <span class="ui">Start Streaming</span> in OBS, and again after 20 minutes without facts, so your viewers know where the facts come from and that they can be wrong. Songs you play before you go live don't use it up.</li>
               <li><strong>More facts per song?</strong> In <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, set <span class="ui">Facts per song</span>. BubbleFacts finds up to 4 facts for a song, so a higher number only adds bubbles when you've <a href="#song-facts">written your own</a>. Your own facts can go past 4, up to the number you set.</li>
               <li><strong>Already show the song yourself?</strong> In <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, turn off <span class="ui">Show a Now Playing bubble when a song starts</span>. Fact bubbles stay.</li>
@@ -387,7 +393,9 @@
               <li>Open <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>.</li>
               <li>Under <span class="ui">Style</span>, pick <span class="ui">Classic (dark blue)</span>, <span class="ui">Light</span>, <span class="ui">Minimal</span>, <span class="ui">Retro game</span> or <span class="ui">High contrast</span> (the easiest to read, for viewers with low vision or on small screens). It changes the fact bubbles and the Now Playing bubble, on your vertical stream too.</li>
               <li>Want your own colors? Check <span class="ui">Use my own colors</span> and pick an <span class="ui">Accent</span> (the border and the Now Playing label) and a <span class="ui">Background</span>. BubbleFacts picks light or dark text, whichever is easier to read on your background.</li>
-              <li>Got a look another musician or DJ shared? Click <span class="ui">Import a look…</span> and choose the file. BubbleFacts shows a preview first; click <span class="ui">Use this look</span> to put it on stream. <span class="ui">Go back to my Style</span> takes it off again. A file BubbleFacts can't use, or one that would be hard to read, is refused and your look stays as it was.</li>
+              <li>Want more choices? The same <span class="ui">Style</span> list also has <span class="ui">Stage Lights</span>, <span class="ui">Record Sleeve</span> and <span class="ui">Neon Booth</span>. Pick one to see a preview, then click <span class="ui">Use this Style</span> to put it on stream. These three bring their own colors and icon.</li>
+              <li>Got a Style another musician or DJ shared? Click <span class="ui">Import a Style…</span> and choose the file. You see a preview first, the same way. A file BubbleFacts can't use, or one that would be hard to read, is refused and your Style stays as it was. To take an imported Style off, pick any other Style in the list.</li>
+              <li>Happy with yours? Click <span class="ui">Save my Style as a file…</span>, give it a name and click <span class="ui">Save the file…</span>. Send that file to any musician or DJ to import. It holds only the Style: colors, font, icon and corners. Nothing about you or your channel, and your name only if you check <span class="ui">Add my name to the file</span>.</li>
               <li>Click <span class="ui">Save</span>. The bubbles change on stream right away; there's no need to touch OBS. To see it, click <span class="ui">Show a test bubble</span> on the dashboard.</li>
             </ol>
             <p>Every style keeps the text the same size and easy to read, and never changes what a fact says. Already styling the bubbles yourself in OBS's <span class="ui">Custom CSS</span> box? It keeps working, and wins over the style you pick here.</p>
@@ -395,7 +403,7 @@
             <h3 id="prepare">Prepare my songs: facts ready before you play</h3>
             <p>Writing a song's facts takes the AI on your computer a little while, so the first bubble of a song can come late. BubbleFacts can write them ahead of time, while you're not streaming, so they show as soon as each song starts.</p>
             <ol>
-              <li>Open <span class="ui">Settings</span>.</li>
+              <li>Open <span class="ui">Settings</span>, then <span class="ui">Your music</span>.</li>
               <li>Under <span class="ui">Prepare my songs</span>, check <span class="ui">Prepare facts for my songs while I'm not streaming</span>, then save.</li>
               <li>Leave BubbleFacts running with OBS closed and your computer plugged in, for example overnight.</li>
             </ol>
@@ -415,7 +423,7 @@
             <p>Only the song, its facts and the next song's name are sent, never who requested a song, and it's off until you turn it on. Pausing bubbles pauses sharing too. If your song list shows the same song for a long time (10 minutes, unless you change it), BubbleFacts stops its bubbles and tells the other app the song may have changed; both start again by themselves with your next song. Time with bubbles paused doesn't count. Play long medleys? In <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, raise <span class="ui">Take a song as over after (minutes)</span>, from 5 to 60. If you close BubbleFacts the other app forgets the song within a few minutes. See the <a href="privacy.html">privacy page</a>.</p>
             <h3 id="backups">Your facts are backed up</h3>
             <ul>
-              <li><strong>Your facts are backed up for you.</strong> BubbleFacts saves a copy of your settings and facts whenever they change, without your sign-in, your keys, which AI writes your facts, or the facts <a href="#prepare">Prepare my songs</a> wrote. To move to a new computer, open <span class="ui">Settings</span>, then <span class="ui">Advanced</span>, click <span class="ui">Back up…</span>, and use <span class="ui">Restore…</span> on the new one.</li>
+              <li><strong>Your facts are backed up for you.</strong> BubbleFacts saves a copy of your settings and facts whenever they change, without your sign-in, your keys, which AI writes your facts, or the facts <a href="#prepare">Prepare my songs</a> wrote. To move to a new computer, open <span class="ui">Settings</span>, then <span class="ui">General</span>, then <span class="ui">Advanced</span>, click <span class="ui">Back up…</span>, and use <span class="ui">Restore…</span> on the new one.</li>
             </ul>
           </div>
         </div>
@@ -426,14 +434,14 @@
       <div class="wrap narrow">
         <h2 id="ai">Who writes the facts</h2>
         <p>The facts are written by the built-in AI on your own computer. There's nothing to choose: BubbleFacts gets it ready on its own (a one-time download of about 2 GB), with no account or key.</p>
-        <p>Online AIs (Groq and Anthropic) and your own Ollama are a legacy choice, kept only for anyone who already chose one, and leaving BubbleFacts in 3.0. If you use one, you'll find it in <span class="ui">Settings</span>, then <span class="ui">Advanced</span>, then <span class="ui">Who writes the facts</span>. Two things to know:</p>
+        <p>Online AIs (Groq and Anthropic) and your own Ollama are a legacy choice, kept only for anyone who already chose one. If you use one, you'll find it in <span class="ui">Settings</span>, then <span class="ui">General</span>, then <span class="ui">Advanced</span>, then <span class="ui">Who writes the facts</span>. Two things to know:</p>
         <ul>
           <li>Your viewers see a bubble saying some facts are adapted from Wikipedia by an AI you chose, aren't verified by BubbleFacts, and may be wrong, at least once a stream. It points to <a href="credits.html#other-ai">the full disclaimer</a>. It shows even with <span class="ui">Now and then, show where the facts come from</span> unchecked.</li>
           <li>BubbleFacts tests its accuracy before each release with its own built-in AI only. It doesn't control or test any other AI, so it can't vouch for those facts, and they may be wrong more often. Press <span class="ui">Wrong</span> on any fact that's off.</li>
         </ul>
         <p>If you switch back to the built-in AI and save, the other choices go away.</p>
         <h3 id="high-quality">Larger AI: a bigger AI, on a strong computer</h3>
-        <p>Under <span class="ui">On this computer</span>, you can choose <span class="ui">Standard</span> (the default) or <span class="ui">Larger AI</span>. Stay on Standard for now: in our latest fact check, Larger AI made more mistakes, and it's a bigger download that needs a stronger computer. See <a href="requirements.html#high-quality">the requirements</a>.</p>
+        <p>Under <span class="ui">On this computer</span>, you can choose <span class="ui">Standard</span> (the default) or <span class="ui">Larger AI</span>. Standard suits most computers. Larger AI is a bigger download, needs a stronger computer and writes more slowly, and our fact checks haven't shown it to be more accurate. See <a href="requirements.html#high-quality">the requirements</a>.</p>
         <div class="note">
           <p class="note-title">If the built-in AI can't run on your computer</p>
           <p>This can happen on older processors. On Windows and Linux, the app tries a simpler, processor-only mode on its own. If that doesn't work either, it tells you, and songs get facts from music databases and your own facts. If you chose Larger AI, it offers <span class="ui">Use Standard</span> instead, which needs about half the memory.</p>
@@ -461,7 +469,7 @@
         <li><a href="changelog.html">What's new</a></li>
         <li><a href="uninstall.html">Uninstall</a></li>
         <li><a href="support.html">Help and support</a></li>
-        <li><a href="https://discord.gg/3YS3eWkWrW">Discord</a></li>
+        <li><a href="https://discord.gg/3YS3eWkWrW">Ask in the BubbleFacts Discord community</a></li>
         <li><a href="mailto:bubblefacts@frolic.org">Email BubbleFacts</a></li>
         <li><a href="privacy.html">Privacy</a></li>
         <li><a href="credits.html">Credits and licenses</a></li>

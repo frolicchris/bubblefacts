@@ -116,6 +116,12 @@ describe("artistFactsFromEntity (issue #255)", () => {
     expect(artistFactsFromEntity(singer, labels)).toEqual(["Dana Reyes was born in 1950. Record labels include Some Records."]);
   });
 
+  it("names no placeholder such as self-released as a record label (#586)", () => {
+    const withSelf = { ...labels, Q16: { id: "Q16", labels: { en: { value: "self-released" } } } };
+    const singer = { id: "Q2", labels: { mul: { value: "Dana Reyes" } }, descriptions: { en: { value: "English singer" } }, claims: { P31: ids("Q5"), P569: time("+1950-03-01T00:00:00Z"), P264: ids("Q16", "Q15") } };
+    expect(artistFactsFromEntity(singer, withSelf)).toEqual(["Dana Reyes was born in 1950. Record labels include Some Records."]);
+  });
+
   it("tells who scored and made a game, without doubling a name's final period", () => {
     const game = { id: "Q3", labels: { en: { value: "Starfall Saga" } }, descriptions: { en: { value: "1996 video game" } }, claims: { P86: ids("Q13"), P178: ids("Q14"), P577: time("+1996-05-01T00:00:00Z") } };
     expect(artistFactsFromEntity(game, labels)).toEqual(["The music of Starfall Saga is by Kenji Arata.", "Starfall Saga was developed by Hollow Pine Inc."]);
@@ -334,6 +340,13 @@ describe("basic facts in one bubble (#256)", () => {
     expect(factsFromEntity(item({ ...year, P361: [{ id: "Q2" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
     expect(factsFromEntity(item({ ...year, P361: [{ id: "Q3" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
     expect(factsFromEntity(item({ ...year, P361: [{ id: "Q4" }] }), named(["Q4", "–"]), "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
+  });
+
+  it("says a song appears only on a release, not a country or a discography list", () => {
+    const L = { Q2: { id: "Q2", labels: { en: { value: "Northland" } }, descriptions: { en: { value: "country in Northern Europe" } } }, Q3: { id: "Q3", labels: { en: { value: "Moth Choir singles discography" } }, descriptions: { en: { value: "singles discography" } } }, Q4: { id: "Q4", labels: { en: { value: "Paper Boats" } }, descriptions: { en: { value: "2004 studio album by Moth Choir" } } } };
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q2" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q3" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004.']);
+    expect(factsFromEntity(item({ ...year, P361: [{ id: "Q2" }, { id: "Q4" }] }), L, "Harbor Lights")).toEqual(['"Harbor Lights" came out in 2004 and appears on Paper Boats.']);
   });
 
   it("keeps a single fact when only one value is known", () => {
@@ -680,6 +693,23 @@ describe("pickArtistOrGame (#256)", () => {
     const game = { id: "Q2", label: "Glass Comet", description: "2008 video game" };
     expect(pickArtistOrGame([band, { id: "Q3", label: "Glass Comet", description: "album" }], "glass comet")?.id).toBe("Q1");
     expect(pickArtistOrGame([band, game], "glass comet")).toBeNull();
+  });
+
+  it("picks no tie-in game: a film by the same name came out first or the same year (#587)", () => {
+    const film = { id: "Q4", label: "Paper Kite", description: "2010 American animated film" };
+    const tieIn = { id: "Q5", label: "Paper Kite", description: "2010 video game" };
+    expect(pickArtistOrGame([film, tieIn], "paper kite")).toBeNull();
+    // The game first, a film years later: the game's name
+    const game = { id: "Q6", label: "Star Orchard", description: "1993 video game" };
+    const later = { id: "Q7", label: "Star Orchard", description: "2019 film directed by Sam Roe" };
+    expect(pickArtistOrGame([game, later], "star orchard")?.id).toBe("Q6");
+    // A band beside a film keeps its facts
+    const band = { id: "Q8", label: "Moth Choir", description: "American indie band" };
+    expect(pickArtistOrGame([band, { id: "Q9", label: "Moth Choir", description: "2001 film" }], "moth choir")?.id).toBe("Q8");
+    // A franchise grown from the game, with no year, is not a work the game was based on
+    const first = { id: "Q10", label: "Lantern Keep", description: "2004 video game" };
+    const franchise = { id: "Q11", label: "Lantern Keep", description: "media franchise" };
+    expect(pickArtistOrGame([first, franchise, { id: "Q12", label: "Lantern Keep", description: "2020 film" }], "lantern keep")?.id).toBe("Q10");
   });
 });
 

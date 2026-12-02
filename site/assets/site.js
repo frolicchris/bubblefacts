@@ -13,6 +13,7 @@
 
   var REPO = "frolicchris/bubblefacts";
   var RELEASES_PAGE = "https://github.com/" + REPO + "/releases";
+  var STORE_PAGE = "https://apps.microsoft.com/detail/9PP5TXRLTF4Z";
   var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=30";
   var CACHE_KEY = "sf-releases-v2";
   var CACHE_MS = 10 * 60 * 1000;
@@ -330,12 +331,16 @@
           }
           var match = findMatch(releases, file.name, got.hex);
           if (!match) {
-            say("bad", "\u2717 This file doesn't match any BubbleFacts download. Delete it and download it again from this page.");
-          } else if (match.index === 0) {
-            say("ok", "\u2713 This is the genuine " + match.entry.name + " from GitHub.");
-          } else {
-            say("ok", "\u2713 This is the genuine " + match.entry.name + " from GitHub. It's an older version. The newest is " + versionOf(releases[0]) + ".");
+            say("bad", "\u2717 This file doesn't match any recent BubbleFacts download. Don't open it. Download it again from this page.");
+            return;
           }
+          // Newer means a higher version, not a later place in GitHub's list:
+          // a beta is measured against every release, a full release against full releases.
+          var mine = releases[match.index];
+          var top = newest(isPrerelease(mine) ? releases : releases.filter(function (r) { return !isPrerelease(r); }));
+          var text = "\u2713 This file matches " + match.entry.name + " on GitHub.";
+          if (compareVersions(versionOf(top), versionOf(mine)) > 0) text += " A newer version is out: " + versionOf(top) + ".";
+          say("ok", text);
         })
         .catch(function (err) {
           if (run !== current) return;
@@ -383,6 +388,17 @@
     alt.hidden = false;
   }
 
+  // Windows has a second way in: the Microsoft Store version, which opens with no warning and updates itself
+  function windowsAlternative(alt) {
+    if (!alt) return;
+    alt.textContent = "";
+    var link = document.createElement("a");
+    link.href = STORE_PAGE;
+    link.textContent = "Or get it from the Microsoft Store (preferred)";
+    alt.appendChild(link);
+    alt.hidden = false;
+  }
+
   function setPrimary(button, note, key) {
     var build = BUILDS[key];
     button.setAttribute("data-asset", key);
@@ -406,6 +422,7 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-os="' + os + '"]'), function (item) {
         item.hidden = true;
       });
+      if (os === "windows") windowsAlternative(alt);
       if (os === "mac") {
         // Most Macs since late 2020 are Apple silicon. Chrome and Edge can tell us about Intel.
         macAlternative(alt, key);

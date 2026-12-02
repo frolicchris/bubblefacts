@@ -26,8 +26,8 @@
   <meta name="twitter:image" content="https://bubblefacts.frolic.org/assets/social-preview.png">
   <meta name="twitter:image:alt" content="Three game-style fact boxes about the Song of Storms and a gold Now Playing bubble.">
 
-  <link rel="stylesheet" href="assets/site.css?v=2.3.0-beta.1">
-  <script src="assets/site.js?v=2.3.0-beta.1" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=2edc2eb89e">
+  <script src="assets/site.js?v=a8efb41114" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -54,6 +54,56 @@
         <h1>What's new</h1>
         <p class="section-intro">What changed in each version. The full notes for every release are on <a href="https://github.com/frolicchris/bubblefacts/releases">GitHub</a>.</p>
 
+        <article class="rpg release" aria-labelledby="v2-3">
+          <h2 id="v2-3">Version 2.3.0 <span class="tag">November 22, 2026</span></h2>
+          <p>Share your look, share what's playing and what's next with other apps, set up DJ track apps in one click, and a tidier Settings. Everything from the three 2.3 betas, tested on live streams.</p>
+          <ul>
+            <li>New: share a look. Import a Style file another musician or DJ made, save your own as a file, or pick one of three ready-made Styles: Stage Lights, Record Sleeve and Neon Booth. Every Style is in one <span class="ui">Style</span> list.</li>
+            <li>New: one-click setup for What's Now Playing, the free DJ track app, under <span class="ui">Now playing file</span>, beside Streamling and Nightbot.</li>
+            <li>New: a song credited to a Twitch @name gets a line or two from that creator's Twitch About, if their channel is a music channel. Connect Twitch to use it.</li>
+            <li>New: if your song list still shows the same song after a while, BubbleFacts stops its bubbles and sharing until your next song. <span class="ui">Take a song as over after (minutes)</span> sets how long: 10 by default.</li>
+            <li>Improved: <span class="ui">Share song facts with other apps</span> shares the song the moment it starts, then its facts, and the next song in your queue. Who requested a song is never sent.</li>
+            <li>Improved: Settings shows one section at a time and reopens on the last one you looked at. One <span class="ui">Save</span> still covers them all.</li>
+            <li>Improved: when your list credits a song's writers instead of the performer, BubbleFacts still finds the song's own article, and a song's facts no longer change from day to day.</li>
+            <li>Improved: the dashboard says when your Twitch connection has ended.</li>
+            <li>Fixed: facts you save while the AI is still writing no longer show twice.</li>
+            <li>Fixed: the name of the viewer who requested a song stays out of the log and out of problem and Wrong reports. The bubble on stream still shows it.</li>
+            <li>Changed: BubbleFacts Lite is gone. 2.2.0 was its last version; the full BubbleFacts keeps your settings and facts.</li>
+            <li>Accuracy, measured: 5.2% of facts wrong or misleading with the default Standard AI (13 of 252, range 2.8 to 8.7%) on 80 fresh songs, using a test build of 2.3.0's code. The AI's retellings: 6.3%; facts from Wikidata, MusicBrainz and article infoboxes: 4.0%. No new kind of mistake. <span class="ui">Wrong</span> is the backstop. Details in <a href="https://github.com/frolicchris/bubblefacts/issues/36">#36</a>.</li>
+          </ul>
+        </article>
+
+        <article class="rpg release" aria-labelledby="v2-3-beta3">
+          <h2 id="v2-3-beta3">Version 2.3.0-beta.3 <span class="tag">Beta, November 21, 2026</span></h2>
+          <p>A tidier Settings, one-click What's Now Playing, and fixes from beta.2. A beta: please tell us what you find.</p>
+          <ul>
+            <li>New: one-click setup for What's Now Playing, the free DJ track app, under <span class="ui">Now playing file</span>, beside Streamling and Nightbot.</li>
+            <li>Improved: Settings shows one section at a time (Song list, Your music, Custom facts, Bubbles, Vertical stream, Sharing, General) and reopens on the last one you looked at. One <span class="ui">Save</span> still covers them all.</li>
+            <li>Improved: one <span class="ui">Style</span> list. The five built-in Styles, the three ready-made ones (Stage Lights, Record Sleeve, Neon Booth) and any you import are all in it, and the buttons say Style: <span class="ui">Import a Style…</span>, <span class="ui">Save my Style as a file…</span>. Picking one of the first five takes a Style file off.</li>
+            <li>Fixed: facts you save for the song on now, while the AI is still writing, no longer show twice and start the bubbles over.</li>
+            <li>Fixed: the name of the viewer who requested a song stays out of the log and out of problem and Wrong reports. The bubble on stream still shows it.</li>
+            <li>Fixed: a song credited to an @name no longer gets an encyclopedia lookup.</li>
+            <li>Fixed: in the Microsoft Store version, <span class="ui">Report a problem</span> says the app came from the Store.</li>
+          </ul>
+        </article>
+
+        <article class="rpg release" aria-labelledby="v2-3-beta2">
+          <h2 id="v2-3-beta2">Version 2.3.0-beta.2 <span class="tag">Beta, November 17, 2026</span></h2>
+          <p>Share a look with other streamers, tell other apps what's next, and two beta.1 problems fixed. A beta: please tell us what you find.</p>
+          <ul>
+            <li>New: share a look. <span class="ui">Import a look…</span> takes a small Style file another musician or DJ made, and <span class="ui">Save my look as a Style file…</span> makes one from yours. Three ready-made looks come with the app: Stage Lights, Record Sleeve and Neon Booth. <span class="ui">Go back to my Style</span> undoes it.</li>
+            <li>New: with <span class="ui">Share song facts with other apps</span> on, the other app is also told the next song in your queue, title and artist only, so it can answer "what's next?". With no next song, or a request that isn't a song from your list, it is told so and doesn't make one up.</li>
+            <li>New: if your song list still shows the same song after a while, BubbleFacts stops its bubbles and sharing until your next song, and says so on the dashboard. <span class="ui">Take a song as over after (minutes)</span> sets how long: 10 by default, 5 to 60. Play long medleys? Set it higher. Time spent paused doesn't count.</li>
+            <li>Improved: Settings shows the last song shared with the other app, and when.</li>
+            <li>Improved: the dashboard says when your Twitch connection has ended, so Twitch About facts don't stop silently.</li>
+            <li>Improved: a song's facts no longer change from one day to the next.</li>
+            <li>Improved: a fact you mark Wrong keeps the sentence it came from, on your computer only, so it can be checked later.</li>
+            <li>Fixed: a song credited to an @name that isn't that creator's Twitch channel no longer shows a stranger's About text. The @name's channel has to be a music channel.</li>
+            <li>Fixed: <span class="ui">Undo</span> and <span class="ui">Report it</span> on a Wrong note work after the app refreshes its window, for example after a pause.</li>
+            <li>Changed: the Twitch checkbox in Settings is now <span class="ui">Show a line from an artist's Twitch About</span>.</li>
+          </ul>
+        </article>
+
         <article class="rpg release" aria-labelledby="v2-3-beta1">
           <h2 id="v2-3-beta1">Version 2.3.0-beta.1 <span class="tag">Beta, November 16, 2026</span></h2>
           <p>Sharing song facts with other apps gets quicker and more private, and more creators' songs get facts. A beta: please tell us what you find.</p>
@@ -63,6 +113,22 @@
             <li>New: a song credited to a Twitch @name gets a line or two from that creator's Twitch About. Connect Twitch to use it.</li>
             <li>Fixed: when your list credits someone other than the performer, such as a song's writers, BubbleFacts still finds the song's own article.</li>
             <li>Changed: BubbleFacts Lite is gone. 2.2.0 was its last version; the full BubbleFacts keeps your settings and facts.</li>
+          </ul>
+        </article>
+
+        <article class="rpg release" aria-labelledby="v2-2-2">
+          <h2 id="v2-2-2">Version 2.2.2 <span class="tag">November 18, 2026</span></h2>
+          <p>A fix for the Microsoft Store version of BubbleFacts. Nothing changes if you installed from the website.</p>
+          <ul>
+            <li>Fixed: the Microsoft Store version now names Windows 10 version 1809 as the oldest Windows it supports, which the Store requires. The apps you download from the website are the same as 2.2.0.</li>
+          </ul>
+        </article>
+
+        <article class="rpg release" aria-labelledby="v2-2-1">
+          <h2 id="v2-2-1">Version 2.2.1 <span class="tag">November 18, 2026</span></h2>
+          <p>A version of BubbleFacts for the Microsoft Store. Nothing changes if you installed from the website.</p>
+          <ul>
+            <li>New: a Microsoft Store version for Windows. It keeps its files in <strong>Documents\BubbleFacts</strong>, where OBS can read the overlay, and the Store updates it, so it has no in-app update and no Start at login setting. It reaches the Store once Microsoft approves it.</li>
           </ul>
         </article>
 
@@ -80,7 +146,7 @@
             <li>Improved: on a busy or slower computer, BubbleFacts writes fewer, quicker facts and gives the AI less of the computer.</li>
             <li>Improved: setup asks where bubbles go, and Settings is shorter with a Save bar that stays in view.</li>
             <li>Changed: High quality is now called Larger AI. Standard is still the one we recommend.</li>
-            <li>Changed: online AIs and Ollama are a legacy choice, leaving BubbleFacts in 3.0. Their facts carry a bubble saying BubbleFacts hasn't verified them. BubbleFacts Lite is retired; this is its last update.</li>
+            <li>Changed: online AIs and Ollama are a legacy choice. Their facts carry a bubble saying BubbleFacts hasn't verified them. BubbleFacts Lite is retired; this is its last update.</li>
             <li>Fixed: an OBS source that stops answering reconnects by itself, and the built-in AI tries again if it fails to load.</li>
             <li>Fixed: songs prepared before the fact rules changed are prepared again.</li>
             <li>Security: in-app updates now check a signature on each release.</li>
@@ -105,7 +171,7 @@
           <ul>
             <li>New: the bubble that says where the facts come from shows at least once each stream, even with its setting off, and goes out the moment you go live in OBS.</li>
             <li>New: facts written by an online AI or your own Ollama carry a bubble saying they are adapted by an AI the streamer chose and not verified by BubbleFacts.</li>
-            <li>Changed: online AIs and Ollama are a legacy choice, leaving BubbleFacts in 3.0. Anyone who already chose one keeps it until then; a new install doesn't offer them.</li>
+            <li>Changed: online AIs and Ollama are a legacy choice. Anyone who already chose one keeps it; a new install doesn't offer them.</li>
             <li>Changed: BubbleFacts Lite is retired. This is its last update; installing the full BubbleFacts keeps your settings and facts.</li>
             <li>Improved: the Settings warning, the guide and the credits page say plainly that BubbleFacts doesn't control or test another AI, instead of claiming the same screening.</li>
             <li>Fixed: with no AI writing (Lite, or while the AI downloads), the credit no longer says the facts were retold by AI.</li>
@@ -277,7 +343,7 @@
           <h2 id="v2-rc1">Version 2.0.0-rc.1 <span class="tag">Release candidate, October 6, 2026</span></h2>
           <p>The first release candidate: the features of 2.0 are final, and what's left before 2.0 is fixing what testing finds, starting with fewer wrong facts on the default AI.</p>
           <ul>
-            <li>New: a <span class="ui">High quality</span> choice for the built-in AI, in Settings, under Advanced. In our first fact checks it made about half as many mistakes; later, stricter checks found it made more than Standard, so it is now called Larger AI. It's a bigger download (about 5 GB) and needs 16 GB of memory and a graphics chip that can hold it; <span class="ui">Standard</span> stays the default.</li>
+            <li>New: a <span class="ui">High quality</span> choice for the built-in AI, in Settings, under Advanced. In our first fact checks it made about half as many mistakes; later checks didn't show it to be more accurate than Standard, so it is now called Larger AI. It's a bigger download (about 5 GB) and needs 16 GB of memory and a graphics chip that can hold it; <span class="ui">Standard</span> stays the default.</li>
             <li>New: <span class="ui">Show a LIVE LEARN bubble during a live learn</span>, under Bubbles, to turn that bubble off like the Now Playing one.</li>
             <li>Improved: many more songs find their Wikipedia article, including artists credited together ("A - B", "A x B", "ft."), version tags written onto the title, covers that name the original in brackets, and remixes with the game after a dash. Thanks to SaxDragon's song list.</li>
             <li>Improved: fewer wrong or misleading facts. Bubbles now drop words put in someone's mouth, a detail moved to the wrong record or person, and an unnamed "the duo" or "this chart".</li>
@@ -455,14 +521,14 @@
         <li><a href="changelog.html">What's new</a></li>
         <li><a href="uninstall.html">Uninstall</a></li>
         <li><a href="support.html">Help and support</a></li>
-        <li><a href="https://discord.gg/3YS3eWkWrW">Discord</a></li>
+        <li><a href="https://discord.gg/3YS3eWkWrW">Ask in the BubbleFacts Discord community</a></li>
         <li><a href="mailto:bubblefacts@frolic.org">Email BubbleFacts</a></li>
         <li><a href="privacy.html">Privacy</a></li>
         <li><a href="credits.html">Credits and licenses</a></li>
         <li><a href="https://github.com/frolicchris/bubblefacts/blob/HEAD/LICENSE">MIT license</a></li>
       </ul>
       </nav>
-      <p>Built with Llama. The built-in AI is Meta's Llama 3.2, used under the <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a>, or with High quality, Meta's Llama 3.1, used under the <a href="https://www.llama.com/llama3_1/license/">Llama 3.1 Community License</a>.</p>
+      <p>Built with Llama. The built-in AI is Meta's Llama 3.2, used under the <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a>, or with Larger AI, Meta's Llama 3.1, used under the <a href="https://www.llama.com/llama3_1/license/">Llama 3.1 Community License</a>.</p>
       <p>Facts are rewritten from <a href="https://www.wikipedia.org">Wikipedia</a>, whose text is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
       <p>Written with <a href="https://claude.com/claude-code">Claude Code</a>, an AI coding agent. BubbleFacts is not affiliated with or endorsed by any of the apps and services it works with.</p>
     </div>

@@ -874,6 +874,10 @@ td {
     content: "What to do: ";
     color: #ffffff;
   }
+  /* Another table's own column names (mark-played.html) */
+  .stack-phone td[data-label]::before {
+    content: attr(data-label) ": ";
+  }
 }
 
 /* ---------- Privacy ---------- */
@@ -962,6 +966,17 @@ td {
 .dl-cards h2 {
   font-size: 1.35rem;
   margin-bottom: 0.3rem;
+}
+
+/* Microsoft's own Store badge, unaltered: the light one for this dark page, at the width their badge page gives */
+.store-badge {
+  display: inline-block;
+  line-height: 0;
+}
+
+.store-badge img {
+  width: 200px;
+  height: auto;
 }
 
 .dl-meta {

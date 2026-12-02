@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BubbleFacts: song fact bubbles for musicians and DJs</title>
-  <meta name="description" content="Fun facts about the song you're playing, right on your stream, from Wikipedia and open music databases. A free app for musicians and DJs who stream with OBS, on any platform OBS reaches.">
+  <title>BubbleFacts: free song facts overlay for OBS, for musicians and DJs</title>
+  <meta name="description" content="A free song facts overlay for OBS. Fun facts about the song you're playing, right on your stream, from Wikipedia and open music databases. A free app for musicians and DJs who stream with OBS, on any platform OBS reaches.">
   <link rel="canonical" href="https://bubblefacts.frolic.org/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -16,18 +16,21 @@
   <meta property="og:title" content="BubbleFacts: song fact bubbles for musicians and DJs">
   <meta property="og:description" content="Fun facts about the song you're playing, right on your stream, from Wikipedia and open music databases. A free app for musicians and DJs who stream with OBS, on any platform OBS reaches.">
   <meta property="og:url" content="https://bubblefacts.frolic.org/">
-  <meta property="og:image" content="https://bubblefacts.frolic.org/assets/social-preview.png">
+  <meta property="og:image" content="https://bubblefacts.frolic.org/assets/social-preview-stream.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Three game-style fact boxes about the Song of Storms and a gold Now Playing bubble.">
+  <meta property="og:image:alt" content="BubbleFacts on izzyparadox's Twitch stream: a bubble reads, izzyparadox has played Star Trek: Picard Season 1 Theme 33 times on stream.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="BubbleFacts: song fact bubbles for musicians and DJs">
   <meta name="twitter:description" content="Fun facts about the song you're playing, right on your stream, from Wikipedia and open music databases. A free app for musicians and DJs who stream with OBS, on any platform OBS reaches.">
-  <meta name="twitter:image" content="https://bubblefacts.frolic.org/assets/social-preview.png">
-  <meta name="twitter:image:alt" content="Three game-style fact boxes about the Song of Storms and a gold Now Playing bubble.">
+  <meta name="twitter:image" content="https://bubblefacts.frolic.org/assets/social-preview-stream.jpg">
+  <meta name="twitter:image:alt" content="BubbleFacts on izzyparadox's Twitch stream: a bubble reads, izzyparadox has played Star Trek: Picard Season 1 Theme 33 times on stream.">
 
-  <link rel="stylesheet" href="assets/site.css?v=2.3.0-beta.1">
-  <script src="assets/site.js?v=2.3.0-beta.1" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=2edc2eb89e">
+  <script src="assets/site.js?v=a8efb41114" defer></script>
+  <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BubbleFacts","operatingSystem":"macOS, Windows, Linux","applicationCategory":"MultimediaApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://bubblefacts.frolic.org/","downloadUrl":"https://bubblefacts.frolic.org/download.html"}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -53,7 +56,7 @@
         <div>
           <p class="eyebrow">BubbleFacts™, a free, open-source app for musicians and DJs who stream</p>
           <h1 id="hero-title">Fun facts about the song you're playing, right on your stream.</h1>
-          <p class="pitch">BubbleFacts follows your song requests or your music player and shows short facts from Wikipedia and open music databases in game-inspired bubbles while you play, each one checked against its source.</p>
+          <p class="pitch">BubbleFacts follows your song requests or your music player and shows short facts from Wikipedia and open music databases in game-inspired bubbles while you play. Every fact is screened against its source, and one click on Wrong takes it off your stream.</p>
 
           <div class="download" id="download">
             <a class="btn btn-primary" id="dl-primary" href="#all-downloads">Download BubbleFacts</a>
@@ -61,16 +64,16 @@
             <p class="dl-note" id="dl-alt" hidden></p>
             <p class="dl-note">Free and open source for Mac, Windows and Linux.</p>
             <p class="dl-note">Are you a musician? BubbleFacts follows your song list on StreamerSongList or StreamElements, so facts show up as you move to the next song.</p>
-            <p class="dl-note">Are you a DJ? BubbleFacts can follow your DJ software or music player through a now-playing text file, with no extra account.</p>
+            <p class="dl-note">Are you a DJ? Keep the track display you already use. BubbleFacts follows it through a now-playing text file, with no extra account, and adds a short fact about the song.</p>
             <p class="dl-note">macOS 13+, Windows 10 or 11, or Linux · OBS Studio 28+ · 8 GB of memory · same computer as OBS. <a href="requirements.html">Full requirements</a>.</p>
-            <p class="dl-note" data-beta-only>Not signed yet: your computer may ask you to confirm the app the first time you open it. <a href="download.html#first-launch">See what to click</a>.</p>
-            <p class="dl-note" data-stable-only>It isn't signed yet, so your computer may ask you to confirm it the first time you open it. Every download is built publicly from the GitHub source. <a href="download.html#first-launch">See what to click</a>.</p>
+            <p class="dl-note" data-beta-only>Built publicly from the GitHub source, with checksums you can verify. Not signed yet, so your computer may ask you to confirm the first time you open it. <a href="download.html#first-launch">See what to click</a>.</p>
+            <p class="dl-note" data-stable-only>Every download is built publicly from the GitHub source, with checksums you can verify. It isn't signed yet, so your computer may ask you to confirm it the first time you open it. <a href="download.html#first-launch">See what to click</a>.</p>
 
             <div class="dl-other" id="all-downloads">
               <h2 id="dl-other-heading">All downloads</h2>
               <ul class="dl-list">
                 <li data-os="mac"><a data-asset="mac-arm64" href="https://github.com/frolicchris/bubblefacts/releases">Mac</a> <span class="hint">macOS 13 or newer. <a data-asset="mac-x64" href="https://github.com/frolicchris/bubblefacts/releases">Need the Intel version?</a> <a href="download.html#which-mac">Which Mac do I have?</a></span></li>
-                <li data-os="windows"><a data-asset="windows-x64" href="https://github.com/frolicchris/bubblefacts/releases">Windows</a> <span class="hint">Windows 10 or 11</span></li>
+                <li data-os="windows"><a data-asset="windows-x64" href="https://github.com/frolicchris/bubblefacts/releases">Windows</a> <span class="hint">Windows 10 or 11. Or the <a href="https://apps.microsoft.com/detail/9PP5TXRLTF4Z">Microsoft Store</a> (preferred).</span></li>
                 <li data-os="linux"><a data-asset="linux-deb" href="https://github.com/frolicchris/bubblefacts/releases">Linux, Ubuntu and Debian</a> <span class="hint">.deb</span></li>
                 <li><a data-asset="linux-appimage" href="https://github.com/frolicchris/bubblefacts/releases">Linux, other</a> <span class="hint">.AppImage</span></li>
               </ul>
@@ -98,11 +101,50 @@
         <h2 id="works-title" class="eyebrow">Works with</h2>
         <ul class="works-list">
           <li><span class="works-kind">Song requests</span> StreamerSongList · StreamElements</li>
-          <li><span class="works-kind">Music apps</span> Streamling · Nightbot · Now Playing app, for Mixxx and more · any app that saves the song to a text file</li>
+          <li><span class="works-kind">Music apps</span> Streamling · Nightbot · What's Now Playing, for DJs · Now Playing app, for Mixxx and more · any app that saves the song to a text file</li>
           <li><span class="works-kind">Streaming</span> OBS Studio · Twitch</li>
           <li><span class="works-kind">Computers</span> Mac · Windows · Linux</li>
         </ul>
         <p class="works-free">Free and open source: every line of code is on <a href="https://github.com/frolicchris/bubblefacts">GitHub</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 id="real-title">On real streams</h2>
+        <p class="section-intro"><a href="https://www.twitch.tv/izzyparadox">izzyparadox</a> plays piano requests live on Twitch with BubbleFacts on. Over three streams in November, about 14 hours, it showed at least 287 bubbles on about 100 songs.</p>
+        <div class="see-grid">
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/izzy-herb-alpert.jpg" width="1200" height="675" loading="lazy" alt="Izzy Paradox at the piano on stream. A purple bubble reads: Herb Alpert was awarded the National Medal of Arts by Barack Obama in 2012."></div>
+            <figcaption class="caption">A music fact, checked against its source before it reached chat.</figcaption>
+          </figure>
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/izzy-play-count.jpg" width="1200" height="675" loading="lazy" alt="Izzy Paradox at the piano on stream. A purple bubble reads: izzyparadox has played Star Trek: Picard Season 1 Theme 33 times on stream."></div>
+            <figcaption class="caption">A play count. Regulars love seeing how often a favorite comes back.</figcaption>
+          </figure>
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/izzy-debut.jpg" width="1200" height="675" loading="lazy" alt="Izzy Paradox at the piano on stream. A purple bubble reads: First time on stream, you're hearing the debut of Dark Eyes."></div>
+            <figcaption class="caption">A debut: the first time a song is played on stream.</figcaption>
+          </figure>
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/izzy-own-fact.jpg" width="1200" height="675" loading="lazy" alt="Izzy Paradox at the piano on stream. A purple bubble reads: The pigeons in Boston and New York City are genetically distinct."></div>
+            <figcaption class="caption">One of Izzy's own facts, from the chat's fun-fact list. The viewer who sent it called it their favorite contribution.</figcaption>
+          </figure>
+        </div>
+        <p style="margin-top:1.5rem">The bubbles are purple here to match Izzy's overlay. Yours can match your stream, too (<a href="guide.html#bubble-style">how</a>). Thank you, Izzy, for letting us show your stream.</p>
+        <h3 style="margin-top:2.5rem">And on two more streams</h3>
+        <p><a href="https://www.twitch.tv/macyodanl">MacYodaNL</a> sings and plays guitar requests live on Twitch. <a href="https://www.twitch.tv/frolicchris">frolicchris</a> is Chris Feyrer, who made BubbleFacts to give back to the music community: SEGA and video game music, pop, classical and originals, played live on keyboard.</p>
+        <div class="see-grid">
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/macyoda-eagles.jpg" width="1200" height="675" loading="lazy" alt="MacYodaNL with his guitar on stream, playing Train Leaves Here This Morning by the Eagles. A navy bubble reads: Eagles were inducted into the Rock and Roll Hall of Fame in 1998."></div>
+            <figcaption class="caption">A music fact, right beside MacYoda's song card.</figcaption>
+          </figure>
+          <figure style="margin:0">
+            <div class="rpg hero-shot"><img src="assets/streams/frolicchris-uematsu.jpg" width="1200" height="676" loading="lazy" alt="Chris Feyrer at the keyboard on stream. A blue bubble reads: Don't Be Afraid from Final Fantasy VIII was composed by Nobuo Uematsu."></div>
+            <figcaption class="caption">Game music gets the composer credit it deserves.</figcaption>
+          </figure>
+        </div>
+        <p style="margin-top:1.5rem">Thank you, MacYoda, for letting us show your stream.</p>
       </div>
     </section>
 
@@ -134,7 +176,7 @@
         </ol>
         <p style="margin-top:1.5rem">A test bubble appears in OBS as soon as you add it, so you know it worked.</p>
         <p><strong>No coding. No Terminal. No AI setup.</strong> BubbleFacts finishes getting ready in the background, so you don't wait for it.</p>
-        <p>Made by a musician who streams, so viewers learn about the music they're hearing and the music content creators playing it.</p>
+        <p>Built so viewers learn about the music they're hearing and the music content creators playing it.</p>
         <p class="credit">Want to make it yours? Optionally, tell it about <a href="guide.html#your-music">your originals and live learns, or add your own facts</a>. The <a href="guide.html">setup guide</a> shows every click.</p>
       </div>
     </section>
@@ -145,7 +187,7 @@
         <p class="section-intro">AI can make things up. BubbleFacts is built to keep made-up facts off your stream, so its AI never answers from memory.</p>
         <ul class="check-list">
           <li><strong>It finds the source first.</strong> When a song starts, it looks up the song, or the game or film it's from, on Wikipedia.</li>
-          <li><strong>It writes only from that article.</strong> The built-in AI rephrases details from the article and adds nothing of its own.</li>
+          <li><strong>It writes from that article.</strong> The built-in AI is handed the article and told to rephrase its details, not add its own.</li>
           <li><strong>It screens every caption.</strong> Names, who did what, years, consoles, and award or chart claims have to appear in the article, or the caption is dropped. So is anything viewers already know from the request, like the title and artist. That catches most mistakes, not every one: a caption can still mix up details the article does mention. One click on <span class="ui">Wrong</span> takes a fact off your stream.</li>
           <li><strong>You can see the source.</strong> On the dashboard, each fact says where it came from. Click a Wikipedia fact to see the sentence it was written from.</li>
           <li><strong>No article, no AI.</strong> Free music databases fill in plain facts, like the year and the album. If they don't know the song either, it shows your own facts, or nothing.</li>
@@ -193,6 +235,13 @@
           </div>
         </details>
 
+        <details id="faq-audio">
+          <summary>Does it touch my audio?</summary>
+          <div class="answer">
+            <p>No. BubbleFacts shows text only. It never listens to, records or changes your audio.</p>
+          </div>
+        </details>
+
         <details id="faq-token">
           <summary>Is it safe and private?</summary>
           <div class="answer">
@@ -235,8 +284,8 @@
     <section class="section" aria-labelledby="get-title">
       <div class="wrap narrow">
         <h2 id="get-title">Get BubbleFacts</h2>
-        <p><a class="btn btn-primary" href="download.html">Download BubbleFacts</a></p>
-        <p class="dl-note">Free and open source for Mac, Windows and Linux.</p>
+        <p class="beta-buttons"><a class="btn btn-primary" href="download.html">Download BubbleFacts</a> <a class="btn btn-secondary" href="https://discord.gg/3YS3eWkWrW">Join the BubbleFacts Discord community</a></p>
+        <p class="dl-note">Free and open source for Mac, Windows and Linux. Questions, ideas and news about new versions are on the Discord.</p>
       </div>
     </section>
   </main>
@@ -253,14 +302,14 @@
         <li><a href="changelog.html">What's new</a></li>
         <li><a href="uninstall.html">Uninstall</a></li>
         <li><a href="support.html">Help and support</a></li>
-        <li><a href="https://discord.gg/3YS3eWkWrW">Discord</a></li>
+        <li><a href="https://discord.gg/3YS3eWkWrW">Ask in the BubbleFacts Discord community</a></li>
         <li><a href="mailto:bubblefacts@frolic.org">Email BubbleFacts</a></li>
         <li><a href="privacy.html">Privacy</a></li>
         <li><a href="credits.html">Credits and licenses</a></li>
         <li><a href="https://github.com/frolicchris/bubblefacts/blob/HEAD/LICENSE">MIT license</a></li>
       </ul>
       </nav>
-      <p>Built with Llama. The built-in AI is Meta's Llama 3.2, used under the <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a>, or with High quality, Meta's Llama 3.1, used under the <a href="https://www.llama.com/llama3_1/license/">Llama 3.1 Community License</a>.</p>
+      <p>Built with Llama. The built-in AI is Meta's Llama 3.2, used under the <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a>, or with Larger AI, Meta's Llama 3.1, used under the <a href="https://www.llama.com/llama3_1/license/">Llama 3.1 Community License</a>.</p>
       <p>Facts are rewritten from <a href="https://www.wikipedia.org">Wikipedia</a>, whose text is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
       <p>Written with <a href="https://claude.com/claude-code">Claude Code</a>, an AI coding agent. BubbleFacts is not affiliated with or endorsed by any of the apps and services it works with.</p>
     </div>

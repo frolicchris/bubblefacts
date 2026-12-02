@@ -90,14 +90,14 @@
 
   // The main process starts a real file drag, which OBS turns into a Browser source
   document.addEventListener("dragstart", (e) => {
-    const tile = e.target.closest?.("[data-drag-overlay]");
+    const tile = /** @type {HTMLElement | null | undefined} */ (/** @type {HTMLElement} */ (e.target).closest?.("[data-drag-overlay]"));
     if (!tile) return;
     e.preventDefault();
     api.startDrag(tile.dataset.dragOverlay === "vertical");
   });
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("button");
+    const t = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button"));
     if (!t) return;
     if (t.dataset.open) api.openExternal(t.dataset.open);
     if (t.id === "open-notices") api.openNotices();
@@ -112,15 +112,49 @@
       flash(t, "Copied");
     }
     if (t.dataset.toggleSecret) {
-      const input = document.getElementById(t.dataset.toggleSecret);
+      const input = /** @type {HTMLInputElement} */ (document.getElementById(t.dataset.toggleSecret));
       input.type = input.type === "password" ? "text" : "password";
       t.textContent = input.type === "password" ? "Show" : "Hide";
     }
     if (t.dataset.gotoStep) goStep(Number(t.dataset.gotoStep));
     if (t.dataset.view) show(t.dataset.view);
-    if (t.dataset.scrollTo) document.getElementById(t.dataset.scrollTo)?.scrollIntoView({ block: "start" });
+    if (t.dataset.settingsTab) showSettingsTab(t.dataset.settingsTab);
+    if (t.dataset.scrollTo) {
+      revealInSettings(document.getElementById(t.dataset.scrollTo));
+      document.getElementById(t.dataset.scrollTo)?.scrollIntoView({ block: "start" });
+    }
     if (t.dataset.tip) showTip(t, document.getElementById(t.dataset.tip).hidden);
   });
+
+  /** Settings shows one section at a time; the others stay in the form, so one Save covers them all */
+  function showSettingsTab(name) {
+    for (const p of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-settings-panel]"))) p.classList.toggle("tab-off", p.dataset.settingsPanel !== name);
+    for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".settings-tab"))) b.setAttribute("aria-current", String(b.dataset.settingsTab === name));
+    // Comes back to the section last looked at: related settings are often changed more than once
+    try {
+      window.localStorage.setItem("settingsTab", name);
+    } catch {
+      // No storage: it opens on the first section
+    }
+  }
+
+  /** The section last looked at, when it still exists; else the first */
+  function lastSettingsTab() {
+    let saved = "";
+    try {
+      saved = window.localStorage.getItem("settingsTab") || "";
+    } catch {
+      // No storage
+    }
+    return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".settings-tab"))].some((b) => b.dataset.settingsTab === saved) ? saved : "songs";
+  }
+
+  /** Opens the section a setting is in, before it is focused or scrolled to */
+  function revealInSettings(el) {
+    const panel = el?.closest("[data-settings-panel]");
+    if (panel) showSettingsTab(panel.dataset.settingsPanel);
+  }
+  showSettingsTab(lastSettingsTab());
 
   function showTip(button, open) {
     document.getElementById(button.dataset.tip).hidden = !open;
@@ -128,7 +162,7 @@
   }
   // Turning Prepare on explains it, without a trip to the "?"
   document.querySelector('input[name="prepareSongs"]').addEventListener("change", (e) => {
-    if (e.target.checked) showTip(document.querySelector('[data-tip="s-prepare-hint"]'), true);
+    if (/** @type {HTMLInputElement} */ (e.target).checked) showTip(document.querySelector('[data-tip="s-prepare-hint"]'), true);
   });
 
   function flash(button, text) {
@@ -145,7 +179,7 @@
   const onStreamElements = () => state?.settings.songSource === "streamelements";
   /** A text file another app writes the song to: nothing to sign in to */
   const onFile = () => state?.settings.songSource === "nowplaying";
-  /** Streamling's and Nightbot's files need no choosing; any other app's does */
+  /** A preset's file needs no choosing; any other app's does */
   const fileChosen = () => state.settings.nowPlayingPreset !== "none" || !!state.settings.nowPlayingFile;
   const channelName = () => (onFile() ? "" : onStreamElements() ? state.settings.seChannel : state.settings.channel);
   /** The song source can start: its token saved, or its file chosen */
@@ -205,6 +239,7 @@
     const preset = $('input[name="setup-np"]:checked').value;
     $("#setup-np-streamling").hidden = preset !== "streamling";
     $("#setup-np-nightbot").hidden = preset !== "nightbot";
+    $("#setup-np-whatsnowplaying").hidden = preset !== "whatsnowplaying";
     $("#setup-np-other").hidden = preset !== "none";
     $("#setup-np-file").textContent = setupFile || "No file chosen yet.";
   }
@@ -250,7 +285,7 @@
 
   function toStreamStep() {
     $("#connected-as").textContent = onFile()
-      ? ({ streamling: "✓ Following Streamling's file.", nightbot: "✓ Following Nightbot's song file." }[state.settings.nowPlayingPreset] ?? "✓ Following your file.")
+      ? ({ streamling: "✓ Following Streamling's file.", nightbot: "✓ Following Nightbot's song file.", whatsnowplaying: "✓ Following What's Now Playing's file." }[state.settings.nowPlayingPreset] ?? "✓ Following your file.")
       : onStreamElements()
         ? `✓ Connected to StreamElements${channelName() ? " as " + channelName() : ""}.`
         : state.settings.channel ? `✓ Connected to ${state.settings.channel}.` : "✓ Connected.";
@@ -397,6 +432,14 @@
   function renderPaths() {
     for (const c of $$(".overlay-path")) c.textContent = state.overlayPath;
     for (const c of $$(".vertical-overlay-path")) c.textContent = state.verticalOverlayPath;
+    // The Width and Height to type in OBS: the saved canvas sizes (#544)
+    const sizes = {
+      width: state.settings.canvasWidth,
+      height: state.settings.canvasHeight,
+      "vertical-width": state.settings.verticalCanvasWidth,
+      "vertical-height": state.settings.verticalCanvasHeight,
+    };
+    for (const c of $$("[data-canvas-size]")) if (sizes[c.dataset.canvasSize]) c.textContent = String(sizes[c.dataset.canvasSize]);
     // A preset's folder shows as Documents\..., or the real one when Documents is elsewhere (OneDrive)
     for (const c of $$("[data-np-folder]")) {
       c.dataset.usual ??= c.textContent;
@@ -451,7 +494,7 @@
     if (!$("#view-setup").hidden) watchForObs();
   }
 
-  /** Settings, Share with other apps: the last song the other app took, and when (#452). Not a live region: it would speak every minute */
+  /** Settings, Sharing: the last song the other app took, and when (#452). Not a live region: it would speak every minute */
   function renderLastShared(h) {
     const line = $("#s-share-last");
     const last = h?.lastShared;
@@ -502,49 +545,16 @@
     else setStatusLight("light-obs", status.state === "running" ? "warn" : "", "Not in OBS yet");
   }
 
-  /** The one banner at the top of the dashboard: what matters most right now */
+  /** The one banner at the top of the dashboard: what matters most right now (banner.js decides) */
   function renderBanner(status, { health: h, obs, obsGrace, downloading, rejected }) {
     const banner = $("#status-banner");
-    let kind = "warn", title = "Getting BubbleFacts ready", detail = "This only takes a moment.";
-    if (status.state === "failing") { kind = "bad"; title = "Something's wrong"; detail = status.message + ". BubbleFacts keeps trying on its own. If this doesn't clear, use Report a problem under Help."; }
-    else if (status.state === "restarting") { title = "Fixing a problem"; detail = status.message + ". This fixes itself in a moment."; }
-    else if (rejected) {
-      kind = "bad"; title = "Reconnect your song list";
-      detail = onStreamElements() ? "StreamElements didn't accept your JWT token. Paste a new one in Settings." : "StreamerSongList needs you to sign in again.";
-    }
-    else if (status.state === "stopped") {
-      title = "Connect your songs";
-      detail = onFile() ? "Choose your now playing file in Settings to start."
-        : onStreamElements() ? "Paste your StreamElements JWT token in Settings to start." : "Sign in with StreamerSongList in Settings to start.";
-    }
-    else if (state.paused) { title = "Bubbles are paused"; detail = "BubbleFacts is still following your songs. Click Resume bubbles when you're ready."; }
-    else if (status.state === "running" && !obs && obsGrace) { title = "Connecting to OBS"; detail = "If BubbleFacts is already in OBS, this takes a few seconds."; }
-    else if (status.state === "running" && !obs) { title = "Add BubbleFacts to OBS"; detail = "Drag the tile below into OBS's Sources list, or open OBS if it's closed."; }
-    else if (status.state === "running" && status.message) {
-      title = "Reconnecting";
-      // The sign-in was checked and holds: StreamerSongList itself is down or slow
-      detail = state.songListDown && !onStreamElements() && !onFile()
-        ? "StreamerSongList isn't answering right now. Your sign-in is fine, so there's nothing to do: BubbleFacts keeps trying."
-        : status.message + ".";
-    }
-    else if (status.state === "running" && h.songStale) { title = "Waiting for your next song"; detail = h.songStale; }
-    // Twitch About facts stopped: shown only after a connection ended by itself, gone once connected again
-    else if (status.state === "running" && state.twitch?.ended && !state.settings.twitchConnected) {
-      title = "Your Twitch connection ended";
-      detail = "Twitch About facts are paused. Connect Twitch again in Settings to get them back.";
-    }
-    else if (status.state === "running") {
-      kind = "ok";
-      title = !h.currentSong ? "Ready for your next song" : nowShowing > 0 ? "Showing facts" : nowReady ? "Following your songs" : "Finding facts";
-      const waiting = !h.currentSong ? "BubbleFacts will show facts when your next song starts."
-        : nowShowing > 0 ? "This song's facts pop up on your stream while it plays."
-        // Nothing reliable, facts off, a live learn or a failure: the note under On stream now says which
-        : nowReady ? "No bubbles for this song. The note below says why."
-        : "Looking up facts for this song. They appear in a few seconds.";
-      detail = downloading
-        ? `Getting BubbleFacts ready (${downloadText(state.modelDownload) || "starting"}). Until then, songs get facts from music databases and your custom facts.`
-        : waiting;
-    }
+    const { kind, title, detail } = window.Banner.bannerFor({
+      status, health: h, obs, obsGrace, rejected,
+      downloading: downloading ? downloadText(state.modelDownload) || "starting" : "",
+      paused: state.paused, source: state.settings.songSource, sharing: !!state.settings.shareFacts, songListDown: state.songListDown,
+      twitch: { ended: state.twitch?.ended, about: state.settings.twitchAbout, connected: state.settings.twitchConnected },
+      showing: nowShowing, ready: nowReady,
+    });
     banner.className = "banner " + kind;
     $("#status-title").textContent = title;
     $("#status-detail").textContent = detail;
@@ -600,6 +610,7 @@
       edit.addEventListener("click", async () => {
         if (f.source === "Your custom facts") {
           show("settings");
+          revealInSettings($("#s-myfacts"));
           $("#s-myfacts").focus();
           return;
         }
@@ -1082,7 +1093,7 @@
   $("#show-logs").addEventListener("click", () => api.showLogs());
   $("#remove-data").addEventListener("click", () => api.removeData());
   $("#backup-show").addEventListener("click", () => api.showBackups());
-  for (const [id, call] of [["backup-save", () => api.saveBackup()], ["backup-restore", () => api.restoreBackup()]]) {
+  for (const [id, call] of /** @type {Array<[string, () => Promise<any>]>} */ ([["backup-save", () => api.saveBackup()], ["backup-restore", () => api.restoreBackup()]])) {
     $("#" + id).addEventListener("click", async () => {
       const r = await call();
       if (r.message) setResult($("#backup-result"), r.message, r.ok ? "ok" : "bad");
@@ -1093,18 +1104,75 @@
   $("#look-import").addEventListener("click", async () => {
     const r = await api.importLook();
     previewLook(r.ok ? r.look : null);
+    showLook();
     lookResult(r.ok ? { ok: true, message: "" } : r);
   });
-  $("#look-cancel").addEventListener("click", () => previewLook(null));
-  for (const [id, call] of [["look-use", () => api.useLook(lookWaiting)], ["look-remove", () => api.removeLook()]]) {
-    $("#" + id).addEventListener("click", async () => {
-      const r = await call();
-      previewLook(null);
-      lookResult(r);
+  $("#look-cancel").addEventListener("click", () => { previewLook(null); showLook(); });
+  // One Style list. One of the first five is a setting, kept in the hidden bubbleStyle field and saved with Save.
+  // A "file:" one is a Style file: one that comes with the app is previewed like an imported one, then Use this Style.
+  $("#s-style").addEventListener("change", async (e) => {
+    const picked = e.target.value;
+    const saved = form.elements.bubbleStyle;
+    const setSaved = (value) => { saved.value = value; saved.dispatchEvent(new window.Event("change", { bubbles: true })); };
+    if (picked.startsWith("file:")) {
+      // No half-made change to the first five is left waiting for Save
+      setSaved(state.settings.bubbleStyle);
+      if (picked === styleInUse()) return previewLook(null);
+      const r = await api.readyLook(picked.slice("file:".length));
+      previewLook(r.ok ? r.look : null);
+      if (!r.ok) showLook();
+      return lookResult(r.ok ? { ok: true, message: "" } : r);
+    }
+    previewLook(null);
+    lookResult({ ok: true, message: "" });
+    setSaved(picked);
+    $("#s-style-file-note").hidden = true;
+    // Already the saved one: nothing for Save to do, so the Style file comes off now
+    if (state.settings.styleLook && picked === state.settings.bubbleStyle) {
+      lookResult(await api.removeLook());
       state = await api.getState();
       showLook();
+    }
+  });
+  // The list, the name fields and the buttons aren't settings: keep them out of "Your changes aren't saved yet"
+  for (const type of ["input", "change"]) {
+    $("#s-style").addEventListener(type, (e) => e.stopPropagation());
+    $("#s-look").addEventListener(type, (e) => e.stopPropagation());
+  }
+  const saveBox = (open) => {
+    $("#s-look-save").hidden = !open;
+    $("#look-save-open").setAttribute("aria-expanded", String(open));
+  };
+  $("#look-save-open").addEventListener("click", () => {
+    const opening = $("#s-look-save").hidden;
+    saveBox(opening);
+    if (!opening) return;
+    if (!$("#look-save-name").value) $("#look-save-name").value = state?.settings.styleLook?.name || "";
+    $("#look-save-name").focus();
+  });
+  $("#look-save-cancel").addEventListener("click", () => { saveBox(false); $("#look-save-open").focus(); });
+  $("#look-save-credit").addEventListener("change", (e) => { $("#look-save-author-box").hidden = !e.target.checked; });
+  const saveLook = async () => {
+    const r = await api.saveLook($("#look-save-name").value, $("#look-save-credit").checked ? $("#look-save-author").value : "");
+    lookResult(r);
+    if (r.ok) { saveBox(false); $("#look-save-open").focus(); }
+  };
+  $("#look-save").addEventListener("click", saveLook);
+  // Enter in a name field saves the file, not the Settings form
+  for (const id of ["look-save-name", "look-save-author"]) {
+    $("#" + id).addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      saveLook();
     });
   }
+  $("#look-use").addEventListener("click", async () => {
+    const r = await api.useLook(lookWaiting);
+    previewLook(null);
+    lookResult(r);
+    state = await api.getState();
+    showLook();
+  });
   $("#report-problem").addEventListener("click", () => api.reportProblem());
   $("#report-beta").addEventListener("click", () => api.reportBeta());
   // The same report without GitHub, to paste in Discord or an email
@@ -1270,16 +1338,32 @@
     return String(el.value).trim() !== String(s[key] ?? "");
   }
 
-  // --- A shared look (#402): chosen, previewed, then used; the app checks the file, the window only shows it ---
+  // --- A Style file (#402): chosen, previewed, then used; the app checks the file, the window only shows it ---
   let lookWaiting = null;
 
-  /** The imported look's name, and the way back to the Style */
+  /** The Style list's value for what's on stream: one of the first five, a Style file that comes with the app, or an imported one */
+  function styleInUse() {
+    const look = state?.settings.styleLook;
+    if (!look) return state?.settings.bubbleStyle || "classic";
+    const ready = [...$("#s-style").options].find((o) => o.value.startsWith("file:") && o.value !== "file:imported" && o.textContent.startsWith(look.name + " ("));
+    return ready ? ready.value : "file:imported";
+  }
+
+  /** The Style list on what's on stream (or on a change still waiting for Save), with an imported Style's name and maker */
   function showLook() {
     const look = state?.settings.styleLook;
-    $("#s-look-current").hidden = !look;
-    $("#look-remove").hidden = !look;
-    $("#s-look-name").textContent = look ? look.name : "";
-    $("#s-look-by").textContent = look && look.author ? "by " + look.author : "";
+    const inUse = styleInUse();
+    const imported = inUse === "file:imported";
+    const option = $("#s-style-imported");
+    option.hidden = !imported;
+    option.textContent = imported ? look.name + " (imported)" : "";
+    const waitingForSave = settingsDraft.has("bubbleStyle");
+    // A preview keeps the list where the streamer put it
+    if (!lookWaiting) $("#s-style").value = waitingForSave ? form.elements.bubbleStyle.value : inUse;
+    $("#s-style-file-note").hidden = !look || waitingForSave;
+    $("#s-look-current").hidden = !imported;
+    $("#s-look-name").textContent = imported ? look.name : "";
+    $("#s-look-by").textContent = imported && look.author ? "by " + look.author : "";
   }
 
   /** The sample bubble and Now Playing card in the look's values, or no preview */
@@ -1321,6 +1405,8 @@
     $("#s-share-box").hidden = !form.elements.shareFacts.checked;
     $("#s-colors-box").hidden = !form.elements.customColors.checked;
     showLook();
+    // The sizes to type in OBS follow a saved canvas size
+    renderPaths();
     const signedIn = s.tokenKind === "oauth" && s.tokenSet;
     $("#s-np-file").title = s.nowPlayingFile;
     $("#s-signed-in").textContent = s.songSource === "streamelements"
@@ -1335,7 +1421,7 @@
     $("#s-advanced").open = form.elements.ai.value !== "builtin" || form.elements.aiQuality.value === "high";
     $("#s-model-name").textContent = s.aiQuality === "high" ? "Llama 3.1 8B" : "Llama 3.2 3B";
     $("#s-model-license").textContent = s.aiQuality === "high" ? "Llama 3.1 Community License" : "Llama 3.2 Community License";
-    // Other AIs are a legacy choice (leaving in 3.0): shown only when the saved choice is one
+    // Other AIs are a legacy choice: shown only when the saved choice is one
     const otherAi = s.ai !== "builtin";
     $("#s-other-ai").hidden = !otherAi;
     $("#s-other-ai-keys").hidden = !otherAi;
@@ -1347,6 +1433,14 @@
     renderTwitch();
     renderWrongKey();
     renderDraftNote();
+  }
+
+  /** Installed from the Microsoft Store: it starts and updates the app, so those choices give way to one line. */
+  function showStoreApp() {
+    const store = state.storeApp === true;
+    $("#s-login-row").hidden = store;
+    $("#s-update-choices").hidden = store;
+    $("#s-store-updates").hidden = !store;
   }
 
   /** Larger AI, with a warning (never a block) where it may struggle */
@@ -1393,8 +1487,11 @@
     const t = state.twitch || {};
     $("#twitch-box").hidden = !t.available;
     const twitchOn = state.settings.twitchConnected;
-    $("#twitch-connect").hidden = twitchOn;
-    $("#twitch-disconnect").hidden = !twitchOn;
+    // A connection that ended by itself can be left that way: the same button, so the dashboard notice goes
+    const buttons = window.Banner.twitchButtons({ connected: twitchOn, ended: t.ended });
+    $("#twitch-connect").hidden = !buttons.connect;
+    $("#twitch-disconnect").hidden = !buttons.disconnect;
+    $("#twitch-disconnect").textContent = buttons.disconnectText;
     $("#twitch-connect").textContent = t.userCode ? "Get a new code" : "Connect Twitch";
     const status = $("#twitch-status");
     if (twitchOn) setResult(status, `✓ Connected${state.settings.twitchLogin ? " as " + state.settings.twitchLogin : ""}.`, "ok");
@@ -1475,6 +1572,11 @@
     const saved = await api.saveSettings(changes);
     if (saved.error) return setResult($("#settings-result"), saved.error, "bad");
     state = saved;
+    // One of the first five Styles was picked over a Style file: the file comes off with the save
+    if (state.settings.styleLook && settingsDraft.has("bubbleStyle")) {
+      await api.removeLook();
+      state = await api.getState();
+    }
     settingsDraft.clear();
     renderNotices();
     fillSettings();
@@ -1632,9 +1734,11 @@
       // Painted first: the app stops answering while the Mac's prompt is up
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => api.unlockReady()));
     }
+    showStoreApp();
     // With the build ("2.0.0-beta.12 test build (c4ee826)"), so testers can tell builds apart
     $("#about-version").textContent = state.versionLabel;
     $("#about-page-version").textContent = `Version ${state.versionLabel}`;
+    $("#about-store-updates").hidden = state.storeApp !== true;
     $("#report-beta").hidden = $("#copy-beta-report").hidden = !(/-(beta|rc)\./.test(state.version) || state.testBuild);
     renderNotices();
     renderWhatsNew();

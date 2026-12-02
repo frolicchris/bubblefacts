@@ -1,6 +1,6 @@
 # Getting help
 
-Start in **#help** on the [BubbleFacts Discord](https://discord.gg/3YS3eWkWrW). Search it first, since your answer may already be there. If it isn't, start a new post for each question. No Discord account? Email [bubblefacts@frolic.org](mailto:bubblefacts@frolic.org).
+Start in **#help**: [ask in the BubbleFacts Discord community](https://discord.gg/3YS3eWkWrW). Search it first, since your answer may already be there. If it isn't, start a new post for each question. No Discord account? Email [bubblefacts@frolic.org](mailto:bubblefacts@frolic.org).
 
 - **How do I…?** Start with the [guide](https://bubblefacts.frolic.org/guide.html), then ask in **#help**.
 - **Something's broken?** In the app, open **Help and troubleshooting** and click **Report a problem**. It fills in your version and recent log lines, and opens a GitHub report. No GitHub account? Click **Copy report** and paste it in a post in **#help**.
@@ -14,6 +14,6 @@ Every release and update is posted in the Discord **#announcements** channel, an
 
 ## Which versions get help
 
-Only the newest version is supported, including during testing, so please update first: **Update now** in the app, or the [download page](https://bubblefacts.frolic.org/download.html).
+Only the newest version is supported, including during testing, so please update first: **Update now** in the app, or the [download page](https://bubblefacts.frolic.org/download.html). If you got BubbleFacts from the Microsoft Store, update it there.
 
 BubbleFacts is made by one person, so replies can take a few days. Thank you for your patience.

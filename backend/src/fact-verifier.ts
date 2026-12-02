@@ -14,6 +14,8 @@ export { droppedHedge, mergedClauses, misplacedYear, otherRecordingSection, reve
 export { qualifierRepair, repairQualifier, repairScope, scopeRepair } from "./screening/repair";
 export { companyHistory, parseCitation, screenClaims, unresolvedPronoun } from "./screening/screen";
 export type { ScreenResult } from "./screening/screen";
+export { aboutTheSong, copiesExample, RESTATES_REQUEST, screenAnswer, screenCaptions, screenRest } from "./screening/captions";
+export type { AnswerCheck, Caption, CaptionCheck, DroppedCaption, DropStep, ScreenedAnswer, ScreenedCaptions } from "./screening/captions";
 export { composerNames, isChartFact, isCleanSentence, keepsAttribution, receptionFilter, sectionExtract, sectionSelection, selectSections, seriesFilter, tieredExtract, tieredSelection, withoutSentences } from "./grounding/sections";
 export { italicSentences, loadWikitext, otherWorkSentences, requestedWork, wikitextOf, workOfPage, workScope } from "./grounding/work-scope";
 export type { ItalicSentence } from "./grounding/work-scope";
@@ -32,4 +34,6 @@ export { COMPANION_LABEL, companionOf, companionPages, companionSentences, MIN_M
 export { isConcertFilm, leadNamesPerformer, listedTracks, performerPages } from "./grounding/performer-name";
 export { ownMusicParts, themeOf } from "./grounding/theme";
 export { clearGroundingCache, fetchGrounding } from "./grounding/lookup";
+export { findReference, howSure, resolveReference, streamerHandle, sureArticle } from "./grounding/reference";
+export type { FoundArticle, Reference, SureArticle, Sureness } from "./grounding/reference";
 export { CURATED_REST_MS, curatedFacts, resetCuratedTurns } from "./curated-facts";

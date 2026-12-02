@@ -13,7 +13,7 @@ setting, stop the overlay (Ctrl-C in its window) and start it again.
 `SSL_ACCESS_TOKEN`. Everything else has a default that works. If your song
 requests come through StreamElements instead, see
 [Your StreamElements account](#your-streamelements-account). To follow a text
-file your music app writes, such as Streamling's or Nightbot's, see
+file your music app writes, such as Streamling's, Nightbot's or What's Now Playing's, see
 [A now playing file](#a-now-playing-file).
 
 If a setting has a typo or an impossible value (a word where a number belongs,
@@ -78,8 +78,8 @@ show. BubbleFacts can follow that file instead of a request queue. Set
 | Setting | Default | What it does |
 |---|---|---|
 | `NOW_PLAYING_FILE` | *required with a now playing file* | The text file to follow. A full path, or with a preset just the file's name. |
-| `NOW_PLAYING_FORMAT` | `artist-title` (`youtube-title` with either preset) | How the line reads: `artist-title` for "Artist - Title", `title` for the title alone, or `youtube-title` for a YouTube video's title such as "Artist - Song (Official Video)". |
-| `NOW_PLAYING_PRESET` | *none* | `streamling` reads Streamling's `Documents\streamling\livetext\nowplaying-minimal.txt` (Windows); `nightbot` reads the newest `.txt` in `Documents/Nightbot` (Windows and Mac). Both read the line as a YouTube title. Either way `NOW_PLAYING_FILE` can stay empty. If your Documents folder lives in OneDrive, the preset looks there when the usual `Documents` folder doesn't have the app's folder. |
+| `NOW_PLAYING_FORMAT` | `artist-title` (`youtube-title` with the Streamling or Nightbot preset) | How the line reads: `artist-title` for "Artist - Title", `title` for the title alone, or `youtube-title` for a YouTube video's title such as "Artist - Song (Official Video)". |
+| `NOW_PLAYING_PRESET` | *none* | `streamling` reads Streamling's `Documents\streamling\livetext\nowplaying-minimal.txt` (Windows); `nightbot` reads the newest `.txt` in `Documents/Nightbot` (Windows and Mac). Both read the line as a YouTube title. `whatsnowplaying` reads What's Now Playing's `Documents/WhatsNowPlaying/now-playing.txt` (Windows, Mac and Linux) as "Artist - Title". Either way `NOW_PLAYING_FILE` can stay empty. If your Documents folder lives in OneDrive, the preset looks there when the usual `Documents` folder doesn't have the app's folder. |
 
 Good to know:
 
@@ -87,6 +87,7 @@ Good to know:
 - A file that hasn't changed for 15 minutes counts as no song too, so last night's song never comes back when you start streaming.
 - The file says nothing about who asked or how long the song is, so facts built from those don't appear. Neither do live learns.
 - The line is read every 2 seconds. A new song shows once two checks in a row agree, so expect about 2 to 4 seconds.
+- The `whatsnowplaying` preset expects What's Now Playing's own settings: its usual file name, and its usual Text Template (`basic-plain.txt`), which writes "Artist - Title". If you changed either, leave the preset out and set `NOW_PLAYING_FILE` and `NOW_PLAYING_FORMAT` yourself.
 - Nightbot's file is written by its desktop app, so the app has to be running while you play. Nightbot's own docs don't name the file or its line, so BubbleFacts takes the newest `.txt` in the folder and drops a trailing "requested by ..." or "added by ...".
 - A line with a title and no artist (a YouTube title like "Song - Official Music Video") gets an artist only when MusicBrainz knows exactly one artist with a recording of that title. Common titles stay without one. Such a song shows basic facts from the databases, no AI captions.
 
@@ -97,7 +98,6 @@ Good to know:
 | Setting | Default | What it does |
 |---|---|---|
 | `STREAMER_DISPLAY_NAME` | your channel name | Your name in play-count facts ("Jane has played this 3 times") and for spotting your own compositions. Never sent to the AI. |
-| `INSTRUMENT` | *none* | No longer used. Nothing about you is sent to the AI: only the song and its article. |
 | `TOPIC` | `video-game,classical,film,pop,general` | Which topic packs (files of facts in `topics/`) to use when a song has no Wikipedia article, separated by commas. The default uses the example packs; list your own pack's name to use it, or set it to nothing (`TOPIC=`) for no custom facts, so a song without an article gets no bubbles. The desktop app never uses the example packs, only the facts you type in its Settings. Keep `general`, or your own pack with originals lines, if you play your own compositions. They take turns, and one shown in the last hour waits, so five or more keep the bubbles full. The overlay only reads these files. |
 | `ORIGINALS` | `on` | `on` if you play your own compositions: songs tagged "Originals" in StreamerSongList, or with you as the artist, get facts from your song list instead of a lookup. `off` looks them up like any other song. |
 | `NOW_PLAYING` | `on` | `off` hides the Now Playing bubble on a song change, for when your own overlay already shows the song. |
@@ -201,7 +201,7 @@ top of `frontend/obs/obs-overlay.css`; for colors, see [The look](#the-look).
 
 `VERTICAL_AREA` (`top` or `above-chat`; default `top`) is where bubbles go in
 the vertical overlay, `frontend/obs/obs-overlay-vertical.html`, a 1080x1920
-Browser source for Twitch Dual Format, TikTok, YouTube Shorts and Instagram Live. It has one spot
+Browser source (or the size in `VERTICAL_CANVAS_SIZE`) for Twitch Dual Format, TikTok, YouTube Shorts and Instagram Live. It has one spot
 in each case, inside the part of the screen those apps leave clear of their
 own buttons and chat (`VERTICAL_SAFE` in `backend/src/fact-generator.ts`). Its
 bubble size is `BUBBLE_VERTICAL_SCALE` (see [The look](#the-look)), apart from
@@ -216,7 +216,9 @@ bubble size is `BUBBLE_VERTICAL_SCALE` (see [The look](#the-look)), apart from
 | `BUBBLE_ACCENT` | (empty) | Your own accent color for the border and the Now Playing label, written `#rrggbb` (like `#ff8800`). Used only together with `BUBBLE_BACKGROUND`. |
 | `BUBBLE_SCALE` | (empty) | Bubble size on the landscape overlay, from `0.5` to `3` (the app's Standard, Large and Larger are `1`, `1.25` and `1.5`). Empty, or a size outside that range, keeps the size written in `obs-overlay.css`. The app sends a new size live, with no Refresh in OBS. |
 | `BUBBLE_VERTICAL_SCALE` | (empty) | The same for the vertical overlay (the app's sizes there are `1`, `1.15` and `1.3`). |
-| `BUBBLE_STYLE_FILE` | (empty) | An imported look: the whole text of a Style file ([docs/DESIGN.md](DESIGN.md#style-files)) on one line. The app sets it from **Import a look…**. One that fails a check is named in the log, and the Style shows instead. |
+| `CANVAS_SIZE` | (empty) | Your OBS canvas, as width x height, like `1440x1080` (in OBS: **Settings**, then **Video**, **Base (Canvas) Resolution**). Empty means `1920x1080`. On a canvas narrower than 16:9, like 4:3 or 16:10, bubbles and text size to its width, so none run off the right edge. Whole numbers from 480 to 7680, at least as wide as tall, the long side at most 4 times the short one; anything else is ignored, with a `[Config]` line in the log. Set the overlay's Browser source to the same size. |
+| `VERTICAL_CANVAS_SIZE` | (empty) | The same for the vertical overlay, like `1080x1350`. Empty means `1080x1920`. It must be taller than wide. On a canvas wider than 9:16, text sizes to its height. When the vertical overlay finds itself in a wide source, the note it shows asks for this size. |
+| `BUBBLE_STYLE_FILE` | (empty) | An imported Style: the whole text of a Style file ([docs/DESIGN.md](DESIGN.md#style-files)) on one line. The app sets it from **Import a Style…** or a Style file picked in the Style list. One that fails a check is named in the log, and the Style shows instead. |
 | `BUBBLE_BACKGROUND` | (empty) | Your own background color, written `#rrggbb`. The text color is chosen for you, light or dark, so it always reads at WCAG AA contrast (4.5:1). The accent colors the Now Playing label only when it reads that well on the background; otherwise the label uses the text color. |
 
 A style changes colors, the font, corners and the Now Playing bubble's look,
@@ -276,14 +278,14 @@ need them with a `.env` file.
 
 | Setting | What it does |
 |---|---|
-| `AI_PROVIDER=builtin`, `MODEL_PATH`, `LLAMA_GPU` | Run the app's built-in AI from the downloaded model file: Llama 3.2 3B for **Standard**, Llama 3.1 8B for **Larger AI** (Settings, Advanced). While a switch downloads the new one, `MODEL_PATH` stays on the one already there. `LLAMA_GPU=off` uses the processor only. `AI_PROVIDER=none` uses no AI: songs get Wikidata, MusicBrainz and your own facts. The app uses it while the model downloads and if the built-in AI can't run. |
+| `AI_PROVIDER=builtin`, `MODEL_PATH`, `LLAMA_GPU` | Run the app's built-in AI from the downloaded model file: Llama 3.2 3B for **Standard**, Llama 3.1 8B for **Larger AI** (Settings, General, Advanced). While a switch downloads the new one, `MODEL_PATH` stays on the one already there. `LLAMA_GPU=off` uses the processor only. `AI_PROVIDER=none` uses no AI: songs get Wikidata, MusicBrainz and your own facts. The app uses it while the model downloads and if the built-in AI can't run. |
 | `PREPARE_MODEL_PATH` | With **Larger AI** chosen and the Standard model downloaded too: the Standard model writes the first pass of **Prepare my songs**, being faster. Songs it wrote are written again by Larger AI once every song has its first pass. |
 | `SSL_CLIENT_ID`, `SSL_STREAMER_ID` | Sent with the app's StreamerSongList sign-in: the app's client ID, and the channel's ID so it's found without its name. |
 | `BUBBLEFACTS_TOPICS_DIR` | A folder of your own packs, checked before the examples in `topics`. |
 | `BUBBLEFACTS_LOG_DIR` | Where `songs.log` goes. |
 | `BUBBLEFACTS_PAUSED` | `1` starts the server with bubbles paused, so a restart while paused stays paused. |
 | `BUBBLEFACTS_DATA_DIR` | Where the server keeps its files: `song-facts.json` (your facts for particular songs, and the No facts switches), `wrong-facts.json` (sources marked **Wrong**, per song), `wrong-log.jsonl` (each Wrong press, newest 500), `session.json` (what the current stream has shown), `aired-facts.json` (the facts that went out, newest 500), `play-history.json` (songs seen on stream, never who asked) and `prepared-facts.json` (**Prepare my songs**). All stay on this computer. Without it, the overlay uses a `data` folder in the overlay folder. |
-| `BUBBLEFACTS_DOCUMENTS_DIR` | Where the system keeps Documents, tried first for the Streamling and Nightbot presets. |
+| `BUBBLEFACTS_DOCUMENTS_DIR` | Where the system keeps Documents, tried first for the Streamling, Nightbot and What's Now Playing presets. |
 | `BUBBLEFACTS_VERSION` | The app's version, written into the Wrong log. |
 | `YOUTUBE_API_KEY` | The YouTube Data API key built into the app, if its build had one (see [Your StreamElements account](#your-streamelements-account)). |
 

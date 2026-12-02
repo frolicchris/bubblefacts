@@ -26,14 +26,14 @@ body:
     id: version
     attributes:
       label: BubbleFacts version
-      description: In the app, it's at the bottom of the window, for example 2.3.0-beta.1. The app fills this in for you.
+      description: In the app, it's at the bottom of the window, for example 2.3.0. The app fills this in for you.
     validations:
       required: true
   - type: dropdown
     id: install
     attributes:
       label: How you run BubbleFacts
-      options: [The desktop app, Manual setup (command line)]
+      options: [The desktop app, The desktop app from the Microsoft Store, Manual setup (command line)]
     validations:
       required: true
   - type: dropdown

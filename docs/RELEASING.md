@@ -41,7 +41,7 @@ Before adding the first signing secret, move the build job's signing secrets
 into a protected `release` environment that only `v*` tags can use, so a test
 build from another branch never sees them.
 
-**Mac (Apple Developer Program, $99 a year):**
+**Mac (Apple Developer Program):**
 
 1. Enroll at [developer.apple.com/programs](https://developer.apple.com/programs/) as an individual.
 2. In Xcode or the developer site, create a **Developer ID Application** certificate and export it with its key as a `.p12` file with a password.
@@ -51,7 +51,7 @@ build from another branch never sees them.
 Signed and notarized, the Mac app opens without the "unidentified developer"
 steps, and macOS stops asking for the keychain again after each update.
 
-**Windows (Azure Artifact Signing, formerly Trusted Signing, billed monthly):**
+**Windows (Azure Artifact Signing, formerly Trusted Signing):**
 
 1. In Azure, create an Artifact Signing account, complete identity validation, and create a public-trust certificate profile.
 2. Create an app registration with the certificate profile signer role on the account.
@@ -59,6 +59,37 @@ steps, and macOS stops asking for the keychain again after each update.
 
 Once both are signed, remove the first-launch steps from `site/guide.html`
 and `site/download.html` (see `site/README.md`).
+
+## Microsoft Store package
+
+Besides the installers, the Windows build can make an `.msix` package for the
+Microsoft Store (`BubbleFacts-X.Y.Z-windows-x64.msix`, built by
+`npm run dist:store`). It is **not signed by us**: the Store signs it when
+you submit it, so it costs nothing and Windows shows no warning for it. Don't
+hand it to streamers as a download; it only installs from the Store.
+
+The release builds it only when these three repository variables are set
+(Settings, Secrets and variables, Actions, Variables). All three come from
+Partner Center, under the app's **Product identity**:
+
+- `STORE_IDENTITY_NAME`: Package/Identity/Name.
+- `STORE_PUBLISHER`: Package/Identity/Publisher (starts with `CN=`).
+- `STORE_PUBLISHER_DISPLAY_NAME`: Package/Properties/PublisherDisplayName.
+
+Without them the log says "Microsoft Store package: skipped" and the release
+has no `.msix`. The package's version is the app's version with `.0` added
+(2.2.1 becomes 2.2.1.0), the form the Store needs; a beta's version doesn't
+fit, so the Store only gets stable releases.
+
+The Store does not pick up new releases by itself. Every full release (no
+hyphen in the tag) goes to the Store as part of the release, step 11 of the
+checklist below: download the `.msix` from the published release and upload it
+in Partner Center as a new submission. Betas and release candidates don't go
+to the Store. The app inside never checks for updates, and keeps its data in
+the BubbleFacts folder in Documents.
+
+The Store listing links to the website's `support.html` (as the app's
+website) and `privacy.html`, so keep both pages at those addresses.
 
 ## Update signing key
 
@@ -148,7 +179,7 @@ reads.
    frolicchris/bubblefacts --source-ref refs/tags/vX.Y.Z` passes.
 5. Install it and open it. The setup screen appears and shows the new version
    at the bottom, with the tagged commit and no "test build". Settings,
-   Advanced, doesn't show **Who writes the facts** for a new install.
+   General, Advanced, doesn't show **Who writes the facts** for a new install.
 6. Sign in, then drag the tile into a test scene in a real OBS. The test bubble
    appears in OBS and the app says **It's on your stream!**
 7. Play one song from the queue. The Now Playing bubble and facts appear.
@@ -161,6 +192,10 @@ reads.
    a mistake in a file is fixed with a new version, never by replacing it.
 10. Upload the changed `site/` files to the website and check each one against
     `main`.
+11. Full releases only (no hyphen in the tag): download the `.msix` from the
+    published release and submit it in Partner Center, as in "Microsoft Store
+    package" above. Once certification passes, the listing shows the new
+    version.
 
 ## Release candidates and the final release
 
@@ -181,8 +216,8 @@ first release candidate to the final release, lasts about a week.
 - **Screens and wording:** no changes to the app's labels or layout, so the
   setup guide, screenshots and tester steps stay right.
 - **Dependencies:** no new packages and no major upgrades. A security fix to
-  a dependency is allowed. Dependabot is set to skip major versions until 2.0.0
-  ships; restore its Electron-only rule then (`.github/dependabot.yml`).
+  a dependency is allowed. Dependabot skips Electron major versions
+  (`.github/dependabot.yml`).
 
 **What may change during the release candidates:** only a low-risk fix for a
 release blocker. Anything else waits for the next maintenance release. To make an exception, write
@@ -317,6 +352,9 @@ waits three days for Beta to have it first.
 at the tagged commit, so a release branch cut before that workflow existed
 (`release/2.1`, for 2.1.1) announces nothing by itself. Run Actions > Announce
 > Run workflow with the release's title and notes (dry run first).
+A beta or release candidate is posted in the Discord's #beta-testing channel
+as well as #announcements; a regular release goes to #announcements only.
+Each channel has its own webhook secret (`announce.yml` names them).
 
 **Support:** only the newest release gets fixes. When 2.1.0 ships, 2.0.x
 stops. After 3.0.0, the last 2.x gets security fixes for three months.
@@ -331,17 +369,17 @@ or major update waits for a person.
 **Keeping stable and beta in step:** every fix lands on `main` first, so the
 next beta has it; a fix that only reached the stable line would be lost to
 Beta-channel users, whose newer beta outranks it. While `main` has nothing
-newer than 2.0.x, maintenance releases are tagged from `main`. Once 2.1 work
-merges:
+newer than the stable line, maintenance releases are tagged from `main`.
+Once the next minor version's work merges (as with `release/2.1` and
+`release/2.2`):
 
-1. Create `release/2.0` from the newest 2.0.x tag, with the same protection
-   as `main` (pull requests and `ci-ok`, no force pushes or deletion), and add
-   a Dependabot entry for it that takes patch updates only.
-2. Fix on `main` first, through a pull request, and label it `backport 2.0`.
-3. Cherry-pick it to a branch from `release/2.0` (`git cherry-pick -x`) and
-   open a pull request into `release/2.0`. Merge when `ci-ok` passes, and
+1. Create `release/X.Y` from the newest X.Y.z tag, with the same protection
+   as `main` (pull requests and `ci-ok`, no force pushes or deletion).
+2. Fix on `main` first, through a pull request, and label it `backport X.Y`.
+3. Cherry-pick it to a branch from `release/X.Y` (`git cherry-pick -x`) and
+   open a pull request into `release/X.Y`. Merge when `ci-ok` passes, and
    remove the label.
-4. The release workflow accepts a tag like `v2.0.3` from `release/2.0`, and
+4. The release workflow accepts a tag like `v2.2.2` from `release/2.2`, and
    only that kind of tag.
 
 **Making a maintenance release:**
@@ -355,5 +393,5 @@ merges:
    settings and facts kept.
 5. Fill in Fixed (and Security) in the release notes and publish it as a
    full release.
-6. Upload changed `site/` files. A release from `release/2.0` also needs
+6. Upload changed `site/` files. A release from a `release/X.Y` branch also needs
    its changelog entry copied to `main`.

@@ -1,10 +1,12 @@
 import { app, safeStorage } from "electron";
-import { checkStyleLook, StyleLook } from "./style-file";
+import { checkStyleLook, shownValues, StyleFileText, StyleLook, writeStyleFile } from "./style-file";
 import fs from "fs";
 import path from "path";
 import { writeFileAtomic } from "./atomic-write";
 import { shareAddress } from "./checks";
 import { AiQuality, modelFor, modelPath } from "./model";
+import { FACT_LENGTH, factsAreWhole as markWhole, factsWhole, fallbackMark, loadOwnFacts, OwnFactLines, saveOwnFacts } from "./own-facts";
+export { factsWhole };
 
 /** Everything the musician can change; secrets encrypted on disk with the system keychain */
 export interface Settings {
@@ -33,15 +35,13 @@ export interface Settings {
   seChannel: string;
   /** StreamElements JWT: dashboard, Account, Channels, Show secrets */
   seJwt: string;
-  /** "streamling" or "nightbot": that app's own file or folder; "none": `nowPlayingFile` */
-  nowPlayingPreset: "streamling" | "nightbot" | "none";
+  /** "streamling", "nightbot" or "whatsnowplaying": that app's own file or folder; "none": `nowPlayingFile` */
+  nowPlayingPreset: "streamling" | "nightbot" | "whatsnowplaying" | "none";
   /** Text file another app writes the song to, from the file picker */
   nowPlayingFile: string;
   /** Its line: "Artist - Title", or the title alone */
   nowPlayingFormat: "artist-title" | "title";
   displayName: string;
-  /** Unused, never sent; kept so files that have it still load */
-  instrument: string;
   /** From setup: "I play my own compositions", "I do live learns" */
   originals: boolean;
   liveLearns: boolean;
@@ -62,7 +62,7 @@ export interface Settings {
   /** Custom facts, one per line in Settings */
   myFacts: string[];
   myOriginals: string[];
-  /** "builtin": the app's own AI; the others are a legacy choice, leaving in 3.0 */
+  /** "builtin": the app's own AI; the others are a legacy choice */
   ai: "builtin" | "groq" | "anthropic" | "ollama";
   /** Built-in model: the small default, or the bigger one (model.ts) */
   aiQuality: AiQuality;
@@ -79,6 +79,11 @@ export interface Settings {
   /** Vertical overlay (phone-shaped streams): its own size and spots */
   verticalBubbleSize: "standard" | "large" | "larger";
   verticalArea: "top" | "above-chat";
+  /** OBS's canvas in pixels for each overlay (#544): what the window tells the streamer to type, and what bubbles fit */
+  canvasWidth: number;
+  canvasHeight: number;
+  verticalCanvasWidth: number;
+  verticalCanvasHeight: number;
   /** The look (#177), both overlays */
   bubbleStyle: BubbleStyle;
   /** Icon at each bubble's left; "style" = the Style's own */
@@ -148,7 +153,6 @@ export const DEFAULTS: Settings = {
   nowPlayingFile: "",
   nowPlayingFormat: "artist-title",
   displayName: "",
-  instrument: "",
   originals: false,
   liveLearns: true,
   prepareSongs: false,
@@ -171,6 +175,10 @@ export const DEFAULTS: Settings = {
   bubbleArea: "anywhere",
   verticalBubbleSize: "standard",
   verticalArea: "top",
+  canvasWidth: 1920,
+  canvasHeight: 1080,
+  verticalCanvasWidth: 1080,
+  verticalCanvasHeight: 1920,
   bubbleStyle: "classic",
   bubbleIcon: "style",
   styleLook: null,
@@ -252,10 +260,10 @@ export function loadSettings(readSecrets = true): Settings {
     // Locked, not broken: defaults for now, file and sign-in left for the next load, not renamed away
     readFailed = true;
     console.error(`[App] Couldn't read settings.json (${(err as NodeJS.ErrnoException).code ?? err}); using defaults for now and not saving.`);
-    return { ...DEFAULTS, updateChannel: firstChannel() };
+    return withOwnFacts({ ...DEFAULTS, updateChannel: firstChannel() }, null);
   }
   readFailed = false;
-  if (text === null) return { ...DEFAULTS, updateChannel: firstChannel() };
+  if (text === null) return withOwnFacts({ ...DEFAULTS, updateChannel: firstChannel() }, null);
   try {
     raw = JSON.parse(text);
     if (!raw || typeof raw !== "object") throw new Error("not an object");
@@ -266,7 +274,7 @@ export function loadSettings(readSecrets = true): Settings {
     } catch {
       // Start from the defaults
     }
-    return { ...DEFAULTS, updateChannel: firstChannel() };
+    return withOwnFacts({ ...DEFAULTS, updateChannel: firstChannel() }, null);
   }
   const settings: Settings = { ...DEFAULTS };
   const target = settings as unknown as Record<string, unknown>;
@@ -280,8 +288,9 @@ export function loadSettings(readSecrets = true): Settings {
     // Saved before update channels: someone running a beta is a tester and stays on Beta
     settings.updateChannel = firstChannel();
     // Written now, so it survives updating to a full release before any save
+    raw = { ...raw, updateChannel: settings.updateChannel };
     try {
-      writeFileAtomic(file(), JSON.stringify({ ...raw, updateChannel: settings.updateChannel }, null, 2), { mode: 0o600 });
+      writeFileAtomic(file(), JSON.stringify(raw, null, 2), { mode: 0o600 });
     } catch {
       // Worked out again next time
     }
@@ -289,8 +298,38 @@ export function loadSettings(readSecrets = true): Settings {
   const saved = (key: string) => (typeof raw[key] === "string" ? (raw[key] as string) : "");
   secretsPending = !readSecrets && SECRET_KEYS.some((key) => saved(key).startsWith("enc:"));
   for (const key of SECRET_KEYS) settings[key] = secretsPending ? "" : decrypt(saved(key));
-  return sanitize(settings);
+  return sanitize(withOwnFacts(settings, raw));
 }
+
+/** The musician's facts, from own-facts.json (#193); lines settings.json still holds are moved there first */
+function withOwnFacts(settings: Settings, raw: Record<string, unknown> | null): Settings {
+  const { lines, overflow, rewriteSettings } = loadOwnFacts(path.dirname(file()), raw ?? {});
+  factsOverflow = overflow;
+  if (raw && rewriteSettings && ("myFacts" in raw || "myOriginals" in raw || "ownFactsFallback" in raw)) {
+    // Facts and secrets don't share a file: settings.json drops the lines once they're safely in their own,
+    // all but any past a full box, kept until there's room
+    const { myFacts: _facts, myOriginals: _originals, ownFactsFallback: _mark, ...rest } = raw;
+    try {
+      writeFileAtomic(file(), JSON.stringify({ ...rest, ...overflowKeys() }, null, 2), { mode: 0o600 });
+    } catch {
+      // Dropped on the next save; bringing the same lines in again changes nothing
+    }
+  }
+  return { ...settings, ...lines };
+}
+
+/** Lines from settings.json past a full box: kept there (never lost) and added when there's room */
+let factsOverflow: OwnFactLines = { myFacts: [], myOriginals: [] };
+
+/** The boxes in memory are the whole of the streamer's facts now (a restored backup): they replace the stored ones, and lines left waiting past a full box go */
+export function factsAreWhole(): void {
+  markWhole();
+  factsOverflow = { myFacts: [], myOriginals: [] };
+}
+const overflowKeys = () => ({
+  ...(factsOverflow.myFacts.length ? { myFacts: factsOverflow.myFacts } : {}),
+  ...(factsOverflow.myOriginals.length ? { myOriginals: factsOverflow.myOriginals } : {}),
+});
 
 /** Reads the secrets `loadSettings(false)` left; waits on macOS's keychain prompt */
 export function unlockSecrets(settings: Settings): Settings {
@@ -313,6 +352,54 @@ const oneOf = <T>(value: T, allowed: readonly T[], fallback: T) => (allowed.incl
 /** #rrggbb (as a color picker gives it), lowercased, else fallback; same rule as hexColor in bubble-style.ts: keep alike */
 const hexColor = (value: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : fallback);
 
+// Canvas sizes (#544): the same rules as canvasProblem in the server's bubble-style.ts: keep alike
+export const MIN_CANVAS_SIDE = 480;
+export const MAX_CANVAS_SIDE = 7680;
+export const MAX_CANVAS_RATIO = 4;
+
+type CanvasKeys = "canvasWidth" | "canvasHeight" | "verticalCanvasWidth" | "verticalCanvasHeight";
+/** The two settings that hold one overlay's canvas */
+const canvasKeys = (layout: { vertical: boolean }) =>
+  (layout.vertical ? ["verticalCanvasWidth", "verticalCanvasHeight"] : ["canvasWidth", "canvasHeight"]) as [CanvasKeys, CanvasKeys];
+
+/** Why one overlay's canvas size can't be used, or null; in the words Settings shows */
+function canvasSizeProblem(width: number, height: number, layout: { vertical: boolean }): string | null {
+  const name = layout.vertical ? "Vertical stream, canvas size" : "Bubbles, canvas size";
+  if (!Number.isInteger(width) || !Number.isInteger(height)) return `${name}: type whole numbers of pixels, like ${layout.vertical ? "1080 and 1920" : "1920 and 1080"}.`;
+  if ([width, height].some((n) => n < MIN_CANVAS_SIDE || n > MAX_CANVAS_SIDE)) return `${name}: the width and height must each be from ${MIN_CANVAS_SIDE} to ${MAX_CANVAS_SIDE}.`;
+  if (layout.vertical && height <= width) return `${name}: the vertical overlay is for a canvas taller than wide. For a wide canvas, use the size under Bubbles.`;
+  if (!layout.vertical && width < height) return `${name}: this is for a canvas at least as wide as tall. For a tall canvas, use the vertical overlay under Vertical stream.`;
+  if (Math.max(width, height) > MAX_CANVAS_RATIO * Math.min(width, height)) return `${name}: the long side can be at most ${MAX_CANVAS_RATIO} times the short one.`;
+  return null;
+}
+
+/** One overlay's canvas as saved, or both sides back to the default when the pair can't be used (a hand-edited file) */
+function canvasOrDefault(s: Settings, layout: { vertical: boolean }): Partial<Settings> {
+  const [w, h] = canvasKeys(layout);
+  const ok = canvasSizeProblem(s[w], s[h], layout) === null;
+  return { [w]: ok ? s[w] : DEFAULTS[w], [h]: ok ? s[h] : DEFAULTS[h] };
+}
+
+/**
+ * Why the canvas sizes can't be saved as typed (refused, never changed to the nearest size), or null.
+ * A side the window didn't send keeps its saved value
+ */
+export function canvasProblem(changes: Partial<Settings>, saved: Settings): string | null {
+  for (const layout of [{ vertical: false }, { vertical: true }]) {
+    const [w, h] = canvasKeys(layout);
+    if (!(w in changes) && !(h in changes)) continue;
+    const problem = canvasSizeProblem(changes[w] ?? saved[w], changes[h] ?? saved[h], layout);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+/** A canvas size as the server reads it (CANVAS_SIZE), like 1920x1080 */
+export const canvasText = (s: Settings, layout: { vertical: boolean }): string => {
+  const [w, h] = canvasKeys(layout);
+  return `${s[w]}x${s[h]}`;
+};
+
 /** A saved look that still passes every check (a hand-edited settings file is as untrusted as a shared one), else none */
 function lookOrNull(raw: unknown): StyleLook | null {
   if (!raw) return null;
@@ -326,7 +413,7 @@ export function sanitize(s: Settings): Settings {
   return {
     ...s,
     songSource: oneOf(s.songSource, ["streamersonglist", "streamelements", "nowplaying"] as const, "streamersonglist"),
-    nowPlayingPreset: oneOf(s.nowPlayingPreset, ["streamling", "nightbot", "none"] as const, "streamling"),
+    nowPlayingPreset: oneOf(s.nowPlayingPreset, ["streamling", "nightbot", "whatsnowplaying", "none"] as const, "streamling"),
     nowPlayingFormat: oneOf(s.nowPlayingFormat, ["artist-title", "title"] as const, "artist-title"),
     nowPlayingFile: s.nowPlayingFile.trim(),
     tokenKind: oneOf(s.tokenKind, ["oauth", "streamer", "user", "bearer"] as const, "streamer"),
@@ -336,6 +423,8 @@ export function sanitize(s: Settings): Settings {
     bubbleArea: oneOf(s.bubbleArea, ["anywhere", "top", "bottom", "left", "right", "top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const, "anywhere"),
     verticalBubbleSize: oneOf(s.verticalBubbleSize, ["standard", "large", "larger"] as const, "standard"),
     verticalArea: oneOf(s.verticalArea, ["top", "above-chat"] as const, "top"),
+    ...canvasOrDefault(s, { vertical: false }),
+    ...canvasOrDefault(s, { vertical: true }),
     bubbleStyle: oneOf(s.bubbleStyle, BUBBLE_STYLES, "classic"),
     bubbleIcon: oneOf(s.bubbleIcon, BUBBLE_ICONS, "style"),
     styleLook: lookOrNull(s.styleLook),
@@ -361,7 +450,7 @@ export function sanitize(s: Settings): Settings {
   };
 }
 
-export const CUSTOM_FACT_LENGTH = 300; // characters, as for song facts (SONG_FACT_LIMITS in song-facts.ts)
+export const CUSTOM_FACT_LENGTH = FACT_LENGTH; // characters, as for song facts (SONG_FACT_LIMITS in song-facts.ts)
 /** Only the text after a [tag] shows, so only it counts: "[Song of Storms] It plays in a windmill." */
 const bubbleText = (line: string) => line.trim().replace(/^\[[^\]]+\]\s*/, "");
 
@@ -397,9 +486,9 @@ function webAddress(s: string): string | null {
 
 /** What the window may change; sign-in details and automatic fallbacks are the app's */
 export const EDITABLE: ReadonlyArray<keyof Settings> = [
-  "setupComplete", "songSource", "channel", "token", "seChannel", "seJwt", "nowPlayingPreset", "nowPlayingFile", "nowPlayingFormat", "displayName", "instrument", "originals", "liveLearns", "prepareSongs", "twitchAbout", "nowPlaying", "creditBubble", "liveLearnBanner", "shareFacts", "shareUrl", "shareChannel", "shareKey",
+  "setupComplete", "songSource", "channel", "token", "seChannel", "seJwt", "nowPlayingPreset", "nowPlayingFile", "nowPlayingFormat", "displayName", "originals", "liveLearns", "prepareSongs", "twitchAbout", "nowPlaying", "creditBubble", "liveLearnBanner", "shareFacts", "shareUrl", "shareChannel", "shareKey",
   "myFacts", "myOriginals", "ai", "aiQuality", "groqKey", "anthropicKey", "ollamaUrl", "ollamaModel",
-  "bubbleSize", "bubbleArea", "verticalBubbleSize", "verticalArea", "bubbleStyle", "bubbleIcon", "customColors", "accentColor", "backgroundColor", "factsPerSong", "intervalSeconds", "durationSeconds", "staleMinutes", "wrongKey", "port", "startAtLogin",
+  "bubbleSize", "bubbleArea", "verticalBubbleSize", "verticalArea", "canvasWidth", "canvasHeight", "verticalCanvasWidth", "verticalCanvasHeight", "bubbleStyle", "bubbleIcon", "customColors", "accentColor", "backgroundColor", "factsPerSong", "intervalSeconds", "durationSeconds", "staleMinutes", "wrongKey", "port", "startAtLogin",
   "updateChannel",
 ];
 
@@ -424,6 +513,18 @@ const RETIRED_KEYS = new Set(["topics"]);
 /** Settings `sanitize` holds to a list of values */
 export const ENUM_KEYS = ["songSource", "nowPlayingPreset", "nowPlayingFormat", "tokenKind", "ai", "aiQuality", "bubbleSize", "bubbleArea", "bubbleStyle", "bubbleIcon", "verticalBubbleSize", "verticalArea", "wrongKey", "updateChannel"] as const;
 
+/** The last save had to keep the facts in settings.json: own-facts.json couldn't be read or written */
+let factsKeptHere = false;
+/** Why the last save couldn't put the facts in their own file, for the streamer, or null */
+export function factsSaveProblem(): string | null {
+  if (!factsKeptHere) return null;
+  const start = "BubbleFacts couldn't save your own facts to their file. Another program may have it open.";
+  return factsWhole()
+    ? `${start} Your facts as they are now are kept with your settings, and go back in their file with the next save that can write it or the next time BubbleFacts starts.`
+    // The box couldn't show the stored facts: what's added is kept, a removal or change can't be
+    : `${start} BubbleFacts couldn't read it when it started, so the facts saved before aren't shown. Facts you add are kept and added to them the next time BubbleFacts starts; removing or changing one has to wait until then.`;
+}
+
 export function saveSettings(settings: Settings): void {
   if (secretsPending || readFailed) return;
   // Keys a newer version saved are kept: back a version and forward again loses nothing
@@ -445,6 +546,18 @@ export function saveSettings(settings: Settings): void {
   const version = Math.max(SETTINGS_VERSION, typeof kept.settingsVersion === "number" ? kept.settingsVersion : 0);
   const stored: Record<string, unknown> = { ...settings, ...kept, settingsVersion: version };
   for (const key of SECRET_KEYS) stored[key] = encrypt(settings[key]);
+  // The musician's facts go in own-facts.json (#193), not beside the secrets; here only while that can't be written
+  factsKeptHere = !saveOwnFacts(path.dirname(file()), { myFacts: settings.myFacts, myOriginals: settings.myOriginals });
+  delete stored.myFacts;
+  delete stored.myOriginals;
+  delete stored.ownFactsFallback;
+  if (factsKeptHere) {
+    const myFacts = [...settings.myFacts, ...factsOverflow.myFacts];
+    const myOriginals = [...settings.myOriginals, ...factsOverflow.myOriginals];
+    Object.assign(stored, { myFacts, myOriginals });
+    // Marked as the whole boxes only when they are: a box that couldn't show the stored facts is added, not put in their place
+    if (factsWhole()) stored.ownFactsFallback = fallbackMark(myFacts, myOriginals);
+  } else Object.assign(stored, overflowKeys());
   fs.mkdirSync(path.dirname(file()), { recursive: true });
   writeFileAtomic(file(), JSON.stringify(stored, null, 2), { mode: 0o600 });
 }
@@ -487,7 +600,7 @@ export function toServerEnv(
     BUBBLEFACTS_LOG_DIR: paths.logDir,
     NODE_ENV: "production",
   };
-  // The system's Documents, for the Streamling and Nightbot presets: tried before the home folder's
+  // The system's Documents, for the presets (Streamling, Nightbot, What's Now Playing): tried before the home folder's
   if (paths.documentsDir) env.BUBBLEFACTS_DOCUMENTS_DIR = paths.documentsDir;
   if (s.songSource === "streamelements") {
     Object.assign(env, { SONG_SOURCE: "streamelements", SE_JWT: s.seJwt });
@@ -500,6 +613,9 @@ export function toServerEnv(
     } else if (s.nowPlayingPreset === "nightbot") {
       // Known folder, but file name and line are the streamer's: the newest .txt, read as a YouTube title
       Object.assign(env, { NOW_PLAYING_PRESET: "nightbot", NOW_PLAYING_FORMAT: "youtube-title" });
+    } else if (s.nowPlayingPreset === "whatsnowplaying") {
+      // Known file, written as "Artist - Title" unless the streamer changed its template
+      Object.assign(env, { NOW_PLAYING_PRESET: "whatsnowplaying", NOW_PLAYING_FORMAT: "artist-title" });
     } else {
       Object.assign(env, { NOW_PLAYING_PRESET: "none", NOW_PLAYING_FILE: s.nowPlayingFile, NOW_PLAYING_FORMAT: s.nowPlayingFormat });
     }
@@ -524,7 +640,7 @@ export function toServerEnv(
 /** The chosen song source has what it needs to start */
 export function songSourceReady(s: Settings): boolean {
   if (s.songSource === "streamelements") return !!s.seJwt;
-  // The server knows where Streamling's and Nightbot's files are; another app's needs one chosen
+  // The server knows where each preset's file is; another app's needs one chosen
   if (s.songSource === "nowplaying") return s.nowPlayingPreset !== "none" || !!s.nowPlayingFile;
   // The app's own sign-in follows the channel by ID, so no name is needed
   return !!s.token && (!!s.channel || (s.tokenKind === "oauth" && s.streamerId > 0));
@@ -540,8 +656,29 @@ export function topicList(s: Settings): string[] {
   return s.myFacts.length || s.myOriginals.length ? [MY_PACK] : [];
 }
 
+/**
+ * The look on stream now as a Style file to share. Only the look is read: the Style, Icon and own
+ * colors, or an imported look. Never the channel, an account, a path or any other setting.
+ */
+export function styleFileOf(s: Pick<Settings, "bubbleStyle" | "bubbleIcon" | "customColors" | "accentColor" | "backgroundColor" | "styleLook">, name: unknown, author: unknown, appVersion: string): StyleFileText {
+  const values = shownValues({
+    style: s.bubbleStyle,
+    icon: s.bubbleIcon,
+    accent: s.customColors ? s.accentColor : "",
+    background: s.customColors ? s.backgroundColor : "",
+    look: s.styleLook,
+  });
+  return writeStyleFile({ name, author, appVersion, values });
+}
+
+/** A file name for a saved look, from its name: plain letters and digits only */
+export function styleFileName(name: string): string {
+  const slug = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return `${slug || "my-style"}.json`;
+}
+
 /** The look as the server reads it; colors blank when custom colors are off, so the server reverts to the Style's */
-export function styleEnv(s: Settings): { BUBBLE_STYLE: string; BUBBLE_ICON: string; BUBBLE_ACCENT: string; BUBBLE_BACKGROUND: string; BUBBLE_SCALE: string; BUBBLE_VERTICAL_SCALE: string; BUBBLE_STYLE_FILE: string } {
+export function styleEnv(s: Settings): { BUBBLE_STYLE: string; BUBBLE_ICON: string; BUBBLE_ACCENT: string; BUBBLE_BACKGROUND: string; BUBBLE_SCALE: string; BUBBLE_VERTICAL_SCALE: string; CANVAS_SIZE: string; VERTICAL_CANVAS_SIZE: string; BUBBLE_STYLE_FILE: string } {
   return {
     // The imported look, which the server checks again; blank for none
     BUBBLE_STYLE_FILE: s.styleLook ? JSON.stringify(s.styleLook) : "",
@@ -552,13 +689,16 @@ export function styleEnv(s: Settings): { BUBBLE_STYLE: string; BUBBLE_ICON: stri
     // Size goes live too: no Refresh in OBS
     BUBBLE_SCALE: String(BUBBLE_SCALE[s.bubbleSize]),
     BUBBLE_VERTICAL_SCALE: String(VERTICAL_BUBBLE_SCALE[s.verticalBubbleSize]),
+    // The canvas each overlay fits its bubbles to (#544), live like the size
+    CANVAS_SIZE: canvasText(s, { vertical: false }),
+    VERTICAL_CANVAS_SIZE: canvasText(s, { vertical: true }),
   };
 }
 
 /** All the server reads at start (environment, own facts pack) as one string; not the token, handed over live */
 export function serverSettingsSignature(env: Record<string, string>, s: Settings): string {
   // The look goes live (POST /control/style), so a new one never restarts the server
-  const { SSL_ACCESS_TOKEN: _token, BUBBLE_STYLE: _style, BUBBLE_ICON: _icon, BUBBLE_ACCENT: _accent, BUBBLE_BACKGROUND: _background, BUBBLE_SCALE: _scale, BUBBLE_VERTICAL_SCALE: _verticalScale, BUBBLE_STYLE_FILE: _styleFile, ...rest } = env;
+  const { SSL_ACCESS_TOKEN: _token, BUBBLE_STYLE: _style, BUBBLE_ICON: _icon, BUBBLE_ACCENT: _accent, BUBBLE_BACKGROUND: _background, BUBBLE_SCALE: _scale, BUBBLE_VERTICAL_SCALE: _verticalScale, CANVAS_SIZE: _canvas, VERTICAL_CANVAS_SIZE: _verticalCanvas, BUBBLE_STYLE_FILE: _styleFile, ...rest } = env;
   return JSON.stringify([Object.entries(rest).sort(([a], [b]) => a.localeCompare(b)), s.myFacts, s.myOriginals]);
 }
 

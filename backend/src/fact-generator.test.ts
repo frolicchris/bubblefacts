@@ -42,16 +42,17 @@ jest.mock("./musicbrainz", () => ({
   withoutYear: actual("./musicbrainz", "withoutYear"),
 }));
 
+// Which article, and how sure: grounding/reference.ts calls these from the files that own them
+jest.mock("./grounding/lookup", () => ({ ...jest.requireActual("./grounding/lookup"), fetchGrounding: jest.fn().mockResolvedValue("") }));
+jest.mock("./grounding/summary", () => ({ ...jest.requireActual("./grounding/summary"), summaryGate: jest.fn().mockResolvedValue("") }));
 jest.mock("./fact-verifier", () => ({
   ...jest.requireActual("./fact-verifier"),
-  fetchGrounding: jest.fn().mockResolvedValue(""),
-  summaryGate: jest.fn().mockResolvedValue(""),
   // No article text and no real Wikipedia request (the mocked config has no timeout for one)
   loadWikitext: jest.fn().mockResolvedValue(""),
 }));
 
 import { config } from "./config";
-import { prepareSong, recentShown, RETELL_EXAMPLES, SYSTEM_PROMPT, aiTimeFor, allowedFacts, pulledWithWrong, songsLogLine, blockFor, copiesExample, clearFactCache, factStats, forgetSong, generateFacts, markWrong, liveLearnLookup, ownFactKind, SOURCE, STRUCTURED, taggedFactsFor, outcomeFor, positionsFor, positionsForSong, restoreRecent, setCurrentSong, showsBanner, unmarkWrong, useBuiltinSession, ARTIST_SONG_RULE, VERTICAL_SAFE, verticalPositionsFor } from "./fact-generator";
+import { factsForReplay, prepareSong, recentShown, RETELL_EXAMPLES, SYSTEM_PROMPT, aiTimeFor, allowedFacts, pulledWithWrong, songsLogLine, blockFor, clearFactCache, factStats, forgetSong, generateFacts, markWrong, liveLearnLookup, ownFactKind, SOURCE, STRUCTURED, taggedFactsFor, outcomeFor, positionsFor, positionsForSong, restoreRecent, setCurrentSong, showsBanner, unmarkWrong, useBuiltinSession, ARTIST_SONG_RULE, VERTICAL_SAFE, verticalPositionsFor } from "./fact-generator";
 import { MAX_BUBBLES } from "./fact-ranking";
 import { blockArticle as blockArticleForTest, blockedArticles, resetWrongFacts, songKey } from "./wrong-facts";
 import { PreparedEntry, PreparedFact, preparedStore, PREPARED_RULES_VERSION } from "./prepared-facts";
@@ -62,7 +63,7 @@ import { saveSongFacts, setFactsOff } from "./song-facts";
 import { loadSession, remainingFacts, saveSession } from "./session";
 import { Fact } from "./types";
 import { BoxSubject } from "./infobox";
-import { fetchGrounding } from "./fact-verifier";
+import { copiesExample, fetchGrounding } from "./fact-verifier";
 import { articleItem, artistFacts, wikidataFacts } from "./wikidata";
 import { artistGoodFacts } from "./artist-good";
 import { artistByTitle, cachedArtistByTitle, musicbrainzFacts } from "./musicbrainz";
@@ -130,6 +131,21 @@ describe("generateFacts", () => {
     const second = (await generateFacts({ title: "Song Two", artist: "Same Artist" })).map((f) => f.text);
     expect(first.length).toBeGreaterThan(0);
     expect(second.filter((t) => first.includes(t))).toEqual([]);
+  });
+
+  it("doesn't repeat a fact another song showed while this one waited for its data facts (issue #226)", async () => {
+    // Song One's Wikidata lookup is still out when its AI answers; Song Two is written and shown meanwhile
+    withArticle("Same Artist");
+    let lookupDone: (facts: string[]) => void = () => undefined;
+    (wikidataFacts as jest.Mock).mockImplementationOnce(() => new Promise<string[]>((resolve) => (lookupDone = resolve)));
+    const first = generateFacts({ title: "Song One", artist: "Same Artist" });
+    while (!mockCreate.mock.calls.length) await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    const second = (await generateFacts({ title: "Song Two", artist: "Same Artist" })).map((f) => f.text);
+    lookupDone([]);
+    const firstTexts = (await first).map((f) => f.text);
+    expect(second.length).toBeGreaterThan(0);
+    expect(firstTexts.filter((t) => second.includes(t))).toEqual([]);
   });
 
   it("looks nothing up for a fellow streamer's piece: the artist is a handle", async () => {
@@ -999,18 +1015,30 @@ describe("facts from data go out before a slow AI (issue #256)", () => {
   });
 
   it("sends the data facts while the AI is still writing, then puts the captions after them", async () => {
-    slowAI(300);
-    const started = Date.now();
-    let earlyAt = 0;
+    // The fake AI answers only once the data facts have gone out, so the order is checked, not the clock (a busy
+    // CI runner once took 243 ms against a fixed 150 ms limit). If the data facts waited for the AI, the fallback
+    // answers instead and the order below fails
+    const order: string[] = [];
+    let dataSent = false;
+    let answer: (() => void) | undefined;
+    mockCreate.mockImplementation(() => new Promise((resolve) => {
+      answer = () => {
+        answer = undefined;
+        order.push("AI answered");
+        resolve(reply(MODEL_LINES));
+      };
+      if (dataSent) answer();
+      else setTimeout(() => answer?.(), 2000);
+    }));
     let early: Fact[] = [];
     const facts = await generateFacts(request, null, (data) => {
-      earlyAt = Date.now() - started;
+      order.push("data sent");
       early = data;
+      dataSent = true;
+      answer?.();
     });
-    const total = Date.now() - started;
+    expect(order).toEqual(["data sent", "AI answered"]);
     expect(early.map((f) => [f.text, f.source])).toEqual([[dataFact, SOURCE.wikidata]]);
-    expect(earlyAt).toBeLessThan(150);
-    expect(total).toBeGreaterThanOrEqual(290);
     // The full list starts with what went out early, unchanged; the AI's captions follow
     expect(facts[0]).toEqual(early[0]);
     expect(facts.length).toBeGreaterThan(1);
@@ -1147,14 +1175,14 @@ describe("Wrong decides what to block from the fact's own label (audit)", () => 
 describe("copiesExample", () => {
   it("catches the examples' wording when the reference doesn't have it", () => {
     const ref = "Mara Quinn composed the score in 2011. The album reached number 4 in Canada.";
-    expect(copiesExample("Mara Quinn said the band wanted the chorus to sound like a storm.", ref)).toBe(true);
-    expect(copiesExample("The album reached number 9 on the Oricon chart.", ref)).toBe(true);
+    expect(copiesExample("Mara Quinn said the band wanted the chorus to sound like a storm.", ref, RETELL_EXAMPLES)).toBe(true);
+    expect(copiesExample("The album reached number 9 on the Oricon chart.", ref, RETELL_EXAMPLES)).toBe(true);
   });
 
   it("lets through common wording and wording the reference has", () => {
-    expect(copiesExample("The band's lyrics are about loss and distance.", "Its lyrics are about loss and distance.")).toBe(false);
-    expect(copiesExample("Lee wanted the chorus to sound like a storm.", "Lee said she wanted the chorus to sound like a storm at sea.")).toBe(false);
-    expect(copiesExample("The album reached number 4 in Canada.", "The album reached number 4 in Canada.")).toBe(false);
+    expect(copiesExample("The band's lyrics are about loss and distance.", "Its lyrics are about loss and distance.", RETELL_EXAMPLES)).toBe(false);
+    expect(copiesExample("Lee wanted the chorus to sound like a storm.", "Lee said she wanted the chorus to sound like a storm at sea.", RETELL_EXAMPLES)).toBe(false);
+    expect(copiesExample("The album reached number 4 in Canada.", "The album reached number 4 in Canada.", RETELL_EXAMPLES)).toBe(false);
   });
 });
 
@@ -1703,5 +1731,39 @@ describe("a song whose captions all failed the screen (#203)", () => {
     forgetSong(song);
     await generateFacts(song);
     expect(mockCreate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a song played again in the same stream (#588)", () => {
+  const fact = (text: string, source: string, i: number) => ({ text, source, delaySeconds: i * 10, durationSeconds: 8, position: { left: "5%", top: "70%" } });
+  const song = { title: "Harbor Lights", artist: "Marlow Finch" };
+  const facts = [
+    fact("Harbor Lights came out in 1999.", SOURCE.wikidata, 0),
+    fact("Marlow Finch wrote it on a ferry.", "Wikipedia: Harbor Lights", 1),
+    fact("Requested by dana_k.", SOURCE.songList, 2),
+    fact("This one is for my cat.", SOURCE.custom, 3),
+  ];
+  const shown = new Set(facts.map((f) => f.text));
+
+  it("shows the facts not shown yet, then up to two about the artist, never the same one again", async () => {
+    (artistFacts as jest.Mock).mockResolvedValueOnce(["Marlow Finch was born in 1970.", "Harbor Lights came out in 1999.", "Marlow Finch formed a band in 1990.", "A third one."]);
+    const again = await factsForReplay(song, facts, shown);
+    expect(again.map((f) => f.text)).toEqual([
+      "Requested by dana_k.",
+      "This one is for my cat.",
+      "Marlow Finch was born in 1970.",
+      "Marlow Finch formed a band in 1990.",
+    ]);
+    expect(again.map((f) => f.delaySeconds)).toEqual([0, 1, 2, 3].map((i) => i * config.factIntervalSeconds));
+    expect(again[2].source).toBe(SOURCE.wikidata);
+  });
+
+  it("shows fewer bubbles when the artist has nothing new either", async () => {
+    (artistFacts as jest.Mock).mockResolvedValueOnce(["Harbor Lights came out in 1999."]);
+    expect((await factsForReplay(song, facts, shown)).map((f) => f.text)).toEqual(["Requested by dana_k.", "This one is for my cat."]);
+  });
+
+  it("changes nothing when none of the facts were shown before", async () => {
+    expect(await factsForReplay(song, facts, new Set(["Something else."]))).toBe(facts);
   });
 });

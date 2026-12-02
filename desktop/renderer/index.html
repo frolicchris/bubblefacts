@@ -59,7 +59,7 @@
             <input type="radio" name="setup-source" value="nowplaying">
             <span class="choice-body">
               <strong>Now playing file</strong>
-              <span>The song your music app writes to a text file, such as Streamling or Nightbot.</span>
+              <span>The song your music app writes to a text file, such as Streamling, Nightbot or What's Now Playing.</span>
             </span>
           </label>
         </div>
@@ -82,15 +82,23 @@
               </span>
             </label>
             <label class="choice">
+              <input type="radio" name="setup-np" value="whatsnowplaying">
+              <span class="choice-body">
+                <strong>What's Now Playing</strong>
+                <span>Nothing to choose. BubbleFacts reads the file What's Now Playing keeps in your Documents folder. For DJs. Windows, Mac and Linux.</span>
+              </span>
+            </label>
+            <label class="choice">
               <input type="radio" name="setup-np" value="none">
               <span class="choice-body">
                 <strong>Another app's file</strong>
-                <span>Pick the text file your music app writes the song to.</span>
+                <span>Pick the text file your music app writes the song to, like the Now Playing app's File Output (needs its Pro version for now).</span>
               </span>
             </label>
           </div>
           <p class="fine" id="setup-np-streamling">It reads <span class="filepath" data-np-folder="streamling">Documents\streamling\livetext\nowplaying-minimal.txt</span></p>
           <p class="fine" id="setup-np-nightbot" hidden>It reads the newest .txt file in <span class="filepath" data-np-folder="nightbot">Documents/Nightbot</span></p>
+          <p class="fine" id="setup-np-whatsnowplaying" hidden>It reads <span class="filepath" data-np-folder="whatsnowplaying">Documents/WhatsNowPlaying/now-playing.txt</span></p>
           <div id="setup-np-other" hidden>
             <div class="actions">
               <button type="button" class="ghost" id="setup-np-choose">Choose file...</button>
@@ -183,8 +191,9 @@
             <li>Check <strong>Local file</strong>, click <strong>Browse</strong>, and choose this file:
               <div class="pathbox"><code class="overlay-path"></code><button class="ghost" data-copy-path>Copy</button></div>
             </li>
-            <li>Set <strong>Width</strong> and <strong>Height</strong> to your canvas size, usually 1920 and 1080. Click <strong>OK</strong>.</li>
+            <li>Set <strong>Width</strong> to <strong data-canvas-size="width">1920</strong> and <strong>Height</strong> to <strong data-canvas-size="height">1080</strong>. Click <strong>OK</strong>.</li>
           </ol>
+          <p class="fine">That's the usual canvas size. Yours is in OBS under <strong>Settings</strong>, then <strong>Video</strong>, <strong>Base (Canvas) Resolution</strong>. If it's different, type it under <strong>Settings</strong>, <strong>Bubbles</strong>, <strong>Canvas size</strong> once setup is done.</p>
           <p class="fine">Dropping the tile does nothing on Windows? OBS may be running as administrator. Open OBS the usual way, or use these steps.</p>
         </details>
         <div class="nav-buttons">
@@ -315,7 +324,7 @@
           <button class="ghost" id="report-beta" hidden>Send a beta test report</button>
           <button class="ghost" id="copy-beta-report" hidden>Copy beta test report</button>
           <button class="ghost" data-open="https://bubblefacts.frolic.org/troubleshooting.html">Troubleshooting</button>
-          <button class="ghost" data-open="https://discord.gg/3YS3eWkWrW">Ask in Discord</button>
+          <button class="ghost" data-open="https://discord.gg/3YS3eWkWrW">Ask in the BubbleFacts Discord community</button>
         </div>
         <p id="report-result" class="result" role="status"></p>
         <p class="fine">BubbleFacts needs to run on the same computer as OBS. To show it in several scenes, add it to one scene and nest that scene inside the others.</p>
@@ -344,8 +353,17 @@
     <section id="view-settings" class="view" hidden>
       <form id="settings-form" class="panel" novalidate>
         <h1 tabindex="-1">Settings</h1>
+        <nav class="settings-tabs" aria-label="Settings sections">
+          <button type="button" class="settings-tab" data-settings-tab="songs" aria-current="true">Song list</button>
+          <button type="button" class="settings-tab" data-settings-tab="music">Your music</button>
+          <button type="button" class="settings-tab" data-settings-tab="facts">Custom facts</button>
+          <button type="button" class="settings-tab" data-settings-tab="bubbles">Bubbles</button>
+          <button type="button" class="settings-tab" data-settings-tab="vertical">Vertical stream</button>
+          <button type="button" class="settings-tab" data-settings-tab="sharing">Sharing</button>
+          <button type="button" class="settings-tab" data-settings-tab="general">General</button>
+        </nav>
 
-        <fieldset>
+        <fieldset data-settings-panel="songs">
           <legend>Your song list</legend>
           <p class="label" id="s-source-label">Where do your song requests come from?</p>
           <div class="choices" role="radiogroup" aria-labelledby="s-source-label">
@@ -367,7 +385,7 @@
               <input type="radio" name="songSource" value="nowplaying">
               <span class="choice-body">
                 <strong>Now playing file</strong>
-                <span>The song your music app writes to a text file, such as Streamling or Nightbot.</span>
+                <span>The song your music app writes to a text file, such as Streamling, Nightbot or What's Now Playing.</span>
               </span>
             </label>
           </div>
@@ -389,10 +407,17 @@
                 </span>
               </label>
               <label class="choice">
+                <input type="radio" name="nowPlayingPreset" value="whatsnowplaying">
+                <span class="choice-body">
+                  <strong>What's Now Playing</strong>
+                  <span>For DJs. Windows, Mac and Linux.<span class="picked-path" data-np-card="whatsnowplaying" hidden> Reads <span class="filepath" data-np-folder="whatsnowplaying">Documents/WhatsNowPlaying/now-playing.txt</span>.</span></span>
+                </span>
+              </label>
+              <label class="choice">
                 <input type="radio" name="nowPlayingPreset" value="none">
                 <span class="choice-body">
                   <strong>Another app's file</strong>
-                  <span>Pick the text file your music app writes the song to.</span>
+                  <span>Pick the text file your music app writes the song to, like the Now Playing app's File Output (needs its Pro version for now).</span>
                 </span>
               </label>
             </div>
@@ -435,7 +460,7 @@
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="music">
           <legend>You and your music</legend>
           <label for="s-display">Your name on stream <span class="hint">optional; your channel name is used otherwise. Use the name on your own compositions in your song list</span></label>
           <input id="s-display" name="displayName" type="text">
@@ -457,7 +482,7 @@
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="facts">
           <legend>Custom facts: facts that may appear during any song</legend>
           <p class="fine">Shown word for word when no source knows a song, so add only facts you've checked.</p>
           <label for="s-myfacts">Your own facts <span class="hint">one per line</span></label>
@@ -468,7 +493,7 @@
         </fieldset>
 
         <!-- Preparing needs the AI on this computer. -->
-        <fieldset id="s-prepare">
+        <fieldset id="s-prepare" data-settings-panel="music">
           <legend>Prepare my songs</legend>
           <div class="with-tip">
           <label class="inline"><input name="prepareSongs" type="checkbox" aria-describedby="s-prepare-hint"> Prepare facts for my songs while I'm not streaming</label>
@@ -478,7 +503,7 @@
           <button class="link" type="button" data-view="songs">See how many songs are ready</button>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="bubbles">
           <legend>Bubbles</legend>
           <label for="s-size">Bubble size <span class="hint">bigger is easier to read for viewers on phones</span></label>
           <select id="s-size" name="bubbleSize">
@@ -486,14 +511,21 @@
             <option value="large">Large</option>
             <option value="larger">Larger</option>
           </select>
-          <label for="s-style">Style <span class="hint">the look of the bubbles and the Now Playing bubble, on both overlays</span></label>
-          <select id="s-style" name="bubbleStyle" aria-describedby="s-style-hint">
+          <label for="s-style">Style <span class="hint">how the bubbles and the Now Playing bubble appear, on both overlays</span></label>
+          <!-- One list for every Style. The first five are saved as bubbleStyle (the hidden field); a "file:" one is a Style file, previewed first -->
+          <input type="hidden" name="bubbleStyle">
+          <select id="s-style" aria-describedby="s-style-hint">
             <option value="classic">Classic (dark blue)</option>
             <option value="light">Light</option>
             <option value="minimal">Minimal</option>
             <option value="retro">Retro game</option>
             <option value="high-contrast">High contrast</option>
+            <option value="file:stage-lights">Stage Lights (purple and gold)</option>
+            <option value="file:record-sleeve">Record Sleeve (cream and red)</option>
+            <option value="file:neon-booth">Neon Booth (dark with cyan and pink)</option>
+            <option value="file:imported" id="s-style-imported" hidden></option>
           </select>
+          <p class="hint" id="s-style-file-note" hidden>This Style has its own colors, font, icon and corners. Icon and your own colors below go with the first five Styles.</p>
           <label for="s-icon">Icon <span class="hint">the symbol at the left of each bubble</span></label>
           <select id="s-icon" name="bubbleIcon">
             <option value="style">Style default</option>
@@ -512,10 +544,25 @@
             <p class="hint">BubbleFacts picks light or dark text, whichever is easier to read on your background.</p>
           </div>
           <div id="s-look">
-            <p id="s-look-current" hidden>Showing a shared look: <strong id="s-look-name"></strong><span id="s-look-by" class="hint"></span></p>
+            <p id="s-look-current" hidden>Showing an imported Style: <strong id="s-look-name"></strong><span id="s-look-by" class="hint"></span></p>
             <div class="row">
-              <button type="button" id="look-import" class="ghost">Import a look…</button>
-              <button type="button" id="look-remove" class="ghost" hidden>Go back to my Style</button>
+              <button type="button" id="look-import" class="ghost">Import a Style…</button>
+              <button type="button" id="look-save-open" class="ghost" aria-expanded="false" aria-controls="s-look-save">Save my Style as a file…</button>
+            </div>
+            <div id="s-look-save" class="look-preview" role="group" aria-labelledby="look-save-title" hidden>
+              <p id="look-save-title"><strong>Save my Style as a file</strong></p>
+              <label for="look-save-name">Name for this Style</label>
+              <input id="look-save-name" type="text" maxlength="40" autocomplete="off">
+              <label class="inline"><input id="look-save-credit" type="checkbox"> Add my name to the file</label>
+              <div id="look-save-author-box" class="indent" hidden>
+                <label for="look-save-author">Your name <span class="hint">anyone you share the file with can see it</span></label>
+                <input id="look-save-author" type="text" maxlength="40" autocomplete="off">
+              </div>
+              <p class="hint">The file holds the Style on stream now: colors, font, icon and corners. Nothing about you, your channel or your other settings. Changed your Style just now? Click Save at the bottom first.</p>
+              <div class="row">
+                <button type="button" id="look-save" class="primary">Save the file…</button>
+                <button type="button" id="look-save-cancel" class="ghost">Cancel</button>
+              </div>
             </div>
             <div id="s-look-preview" class="look-preview" hidden>
               <p class="hint">Preview of <strong id="look-preview-name"></strong>. Nothing has changed on stream yet.</p>
@@ -524,14 +571,14 @@
                 <div class="look-bubble">A fun fact about the song shows up here.</div>
               </div>
               <div class="row">
-                <button type="button" id="look-use" class="primary">Use this look</button>
+                <button type="button" id="look-use" class="primary">Use this Style</button>
                 <button type="button" id="look-cancel" class="ghost">Cancel</button>
               </div>
             </div>
             <div role="status"><p id="look-result" class="result" hidden></p></div>
-            <p class="hint">A look is a small Style file another musician or DJ shared. It changes colors, font and corners only, and shows in place of the Style and colors above.</p>
+            <p class="hint">A Style file is a small file a musician or DJ can share. It changes colors, font, icon and corners only.</p>
           </div>
-          <p class="hint" id="s-style-hint">Changes on stream as soon as you save. Click <strong>Show a test bubble</strong> on the dashboard to see it.</p>
+          <p class="hint" id="s-style-hint">Changes on stream as soon as you save, or click <strong>Use this Style</strong>. Click <strong>Show a test bubble</strong> on the dashboard to see it.</p>
           <label for="s-area">Where bubbles appear <span class="hint">keep them clear of your camera, keyboard or chat</span></label>
           <select id="s-area" name="bubbleArea">
             <option value="anywhere">Anywhere</option>
@@ -548,6 +595,12 @@
               <option value="bottom-right">Bottom right</option>
             </optgroup>
           </select>
+          <p class="label" id="s-canvas-label">Canvas size <span class="hint">in pixels, as in OBS under Settings, Video, Base (Canvas) Resolution</span></p>
+          <div class="grid2" role="group" aria-labelledby="s-canvas-label" aria-describedby="s-canvas-hint">
+            <label>Width <input name="canvasWidth" type="number" min="480" max="7680" step="1"></label>
+            <label>Height <input name="canvasHeight" type="number" min="480" max="7680" step="1"></label>
+          </div>
+          <p class="hint" id="s-canvas-hint">Most canvases are 1920 by 1080. On another shape, like 1440 by 1080, bubbles fit it so none run off the edge. Your BubbleFacts source in OBS should be this size too: if it isn't, open its <strong>Properties</strong> and set the same <strong>Width</strong> and <strong>Height</strong>.</p>
           <label class="inline"><input name="nowPlaying" type="checkbox"> Show a Now Playing bubble when a song starts</label>
           <label class="inline"><input name="creditBubble" type="checkbox" aria-describedby="s-credit-hint"> Now and then, show where the facts come from</label>
           <p class="hint indent" id="s-credit-hint">One extra bubble at the start and about every 5 songs, for viewers who join later. Unchecked, it still shows when you go live in OBS, and again after 20 minutes without facts.</p>
@@ -573,12 +626,12 @@
           <div role="status"><p id="s-wrongkey-problem" class="result bad" hidden></p></div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="vertical">
           <legend>Vertical stream</legend>
           <p class="fine">Streaming phone-shaped to Twitch (Dual Format), TikTok, YouTube Shorts or Instagram Live? Add the vertical overlay to that scene. Its bubbles stay clear of the buttons and chat those apps show over your video, and it runs beside the usual one.</p>
           <div class="drag-tile" draggable="true" data-drag-overlay="vertical" title="Drag onto the Sources list in OBS">
             <img src="../build/tray@2x.png" alt="" width="32" height="32">
-            <span><strong>Drag this into your vertical scene</strong><br><span class="hint">When OBS's canvas is vertical (1080 by 1920), OBS sizes it for you.</span></span>
+            <span><strong>Drag this into your vertical scene</strong><br><span class="hint">When OBS's canvas is vertical (<span data-canvas-size="vertical-width">1080</span> by <span data-canvas-size="vertical-height">1920</span>), OBS sizes it for you.</span></span>
           </div>
           <details class="help">
             <summary>Using Aitum Vertical, or a second canvas?</summary>
@@ -588,10 +641,16 @@
               <li>Check <strong>Local file</strong>, click <strong>Browse</strong>, and choose this file:
                 <div class="pathbox"><code class="vertical-overlay-path"></code><button class="ghost" type="button" data-copy-path="vertical">Copy</button></div>
               </li>
-              <li>Set <strong>Width</strong> to <strong>1080</strong> and <strong>Height</strong> to <strong>1920</strong>. Click <strong>OK</strong>.</li>
+              <li>Set <strong>Width</strong> to <strong data-canvas-size="vertical-width">1080</strong> and <strong>Height</strong> to <strong data-canvas-size="vertical-height">1920</strong>. Click <strong>OK</strong>.</li>
             </ol>
-            <p class="fine">If the overlay asks you to set the size, it's this step: open the source's properties and set 1080 and 1920.</p>
+            <p class="fine">If the overlay asks you to set the size, it's this step: open the source's properties and set <span data-canvas-size="vertical-width">1080</span> and <span data-canvas-size="vertical-height">1920</span>.</p>
           </details>
+          <p class="label" id="s-vcanvas-label">Vertical canvas size <span class="hint">in pixels, taller than wide</span></p>
+          <div class="grid2" role="group" aria-labelledby="s-vcanvas-label" aria-describedby="s-vcanvas-hint">
+            <label>Width <input name="verticalCanvasWidth" type="number" min="480" max="7680" step="1"></label>
+            <label>Height <input name="verticalCanvasHeight" type="number" min="480" max="7680" step="1"></label>
+          </div>
+          <p class="hint" id="s-vcanvas-hint">Most vertical canvases are 1080 by 1920. Using another, like 1080 by 1350? Type it here, and set the same size on the BubbleFacts Vertical source in OBS.</p>
           <label for="s-vsize">Bubble size on the vertical stream</label>
           <select id="s-vsize" name="verticalBubbleSize">
             <option value="standard">Standard</option>
@@ -607,7 +666,7 @@
           <button class="ghost" type="button" data-test-overlay="vertical">Test the vertical overlay in your browser</button>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="sharing">
           <legend>Share with other apps</legend>
           <label class="inline"><input name="shareFacts" type="checkbox" aria-describedby="s-share-hint"> Share song facts with other apps</label>
           <p class="hint indent" id="s-share-hint">An app that takes song context can use the song's facts to answer chat's questions. Only the song, its facts and the name of the next song in your queue are sent, to the address you enter here. Off until you turn it on.</p>
@@ -626,25 +685,28 @@
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-settings-panel="general">
           <legend>General</legend>
-          <label class="inline"><input name="startAtLogin" type="checkbox"> Start BubbleFacts when I log in</label>
+          <label class="inline" id="s-login-row"><input name="startAtLogin" type="checkbox"> Start BubbleFacts when I log in</label>
           <p class="label" id="s-updates-label">Updates</p>
-          <div class="checks" role="radiogroup" aria-labelledby="s-updates-label">
-            <label><input type="radio" name="updateChannel" value="stable"> Stable (recommended)</label>
-            <label><input type="radio" name="updateChannel" value="beta"> Beta: new features first, for testers</label>
+          <p class="hint" id="s-store-updates" hidden>Updates come through the Microsoft Store.</p>
+          <div id="s-update-choices">
+            <div class="checks" role="radiogroup" aria-labelledby="s-updates-label">
+              <label><input type="radio" name="updateChannel" value="stable"> Stable (recommended)</label>
+              <label><input type="radio" name="updateChannel" value="beta"> Beta: new features first, for testers</label>
+            </div>
+            <p class="hint">Switching to Stable never goes back a version: you get the next full release when it's out.</p>
           </div>
-          <p class="hint">Switching to Stable never goes back a version: you get the next full release when it's out.</p>
         </fieldset>
 
-        <p class="fine">Facts are written on this computer by the built-in AI, Meta's <span id="s-model-name">Llama 3.2 3B</span>, used under the <button class="link" type="button" data-open-license><span id="s-model-license">Llama 3.2 Community License</span></button>. Built with Llama. Larger AI is under Advanced.</p>
+        <p data-settings-panel="general" class="fine">Facts are written on this computer by the built-in AI, Meta's <span id="s-model-name">Llama 3.2 3B</span>, used under the <button class="link" type="button" data-open-license><span id="s-model-license">Llama 3.2 Community License</span></button>. Built with Llama. Larger AI is under Advanced.</p>
 
-        <details class="advanced" id="s-advanced">
+        <details class="advanced" id="s-advanced" data-settings-panel="general">
           <summary>Advanced</summary>
-          <!-- Other AIs are a legacy choice, leaving in 3.0: shown only to someone who already chose one, until they switch back. -->
+          <!-- Other AIs are a legacy choice: shown only to someone who already chose one, until they switch back. -->
           <div id="s-other-ai" hidden>
           <p class="label" id="s-ai-label">Who writes the facts</p>
-          <p class="hint" id="s-ai-paused">Online AIs and Ollama are a legacy choice, leaving BubbleFacts in 3.0. You can keep the one you chose until then. BubbleFacts doesn't control or test them and can't vouch for their facts, and your viewers see a bubble saying so. If you switch back and save, these choices go away.</p>
+          <p class="hint" id="s-ai-paused">Online AIs and Ollama are a legacy choice, kept for anyone who already chose one. BubbleFacts doesn't control or test them and can't vouch for their facts, and your viewers see a bubble saying so. If you switch back and save, these choices go away.</p>
           <div class="checks" role="radiogroup" aria-labelledby="s-ai-label" aria-describedby="s-ai-paused s-ai-warning">
             <label><input type="radio" name="ai" value="builtin"> On this computer (free)</label>
             <label><input type="radio" name="ai" value="groq"> Online, with Groq (free key)</label>
@@ -706,6 +768,7 @@
           <h1 tabindex="-1">BubbleFacts</h1>
           <p class="about-dev">Christopher Feyrer</p>
           <p class="about-version"><span id="about-page-version"></span></p>
+          <p class="fine" id="about-store-updates" hidden>Updates come through the Microsoft Store.</p>
           <p class="about-links">
             <button class="link" data-open="https://bubblefacts.frolic.org/">Website</button>
             <button class="link" data-open="https://bubblefacts.frolic.org/support.html">Support Questions</button>
@@ -738,6 +801,7 @@
             <li>Epic Realms</li>
             <li>izzyparadox</li>
             <li>MacYoda</li>
+            <li>Rx7man</li>
             <li>SaxDragon</li>
           </ul>
           <p class="fine">Thank you for your time, your bug reports and your ideas. BubbleFacts is better because of you.</p>
@@ -754,7 +818,7 @@
           <summary><h2>Legal</h2></summary>
           <p class="legal-copyright">© 2026 Christopher Feyrer</p>
           <p class="fine">This application comes with absolutely no warranty. See the <button class="link" data-open="https://github.com/frolicchris/bubblefacts/blob/HEAD/LICENSE">MIT License</button> for details.</p>
-          <p class="fine">The BubbleFacts name and logo are trademarks and aren't covered by the license. BubbleFacts is not affiliated with or endorsed by any of the apps and services it works with, including Twitch, StreamerSongList, StreamElements, Streamling, Nightbot, the Now Playing app, OBS, the Wikimedia Foundation, MusicBrainz, Meta and Anthropic.</p>
+          <p class="fine">The BubbleFacts name and logo are trademarks and aren't covered by the license. BubbleFacts is not affiliated with or endorsed by any of the apps and services it works with, including Twitch, StreamerSongList, StreamElements, Streamling, Nightbot, What's Now Playing, the Now Playing app, OBS, the Wikimedia Foundation, MusicBrainz, Meta and Anthropic.</p>
           <ul class="legal-list">
             <li>
               <h3>Song facts</h3>
@@ -855,6 +919,7 @@
   <script src="a11y.js"></script>
   <script src="song-source.js"></script>
   <script src="songs-report.js"></script>
+  <script src="banner.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import { SongSource } from "./song-source";
 import { StreamElementsClient } from "./streamelements-client";
 import { NowPlayingFileSource } from "./now-playing-file";
 import { factsTookLine, listeningLine } from "./listening";
-import { prepareSong, prepModelName, releasePrepModel, streamModelName, aiTimeFor, paceReport, allowedFacts, forgetTwitchAbout, pulledWithWrong, positionsFor, primeFacts, showsBanner, recentShown, restoreRecent, forgetSong, selfTest, setCurrentSong, generateFacts, factStats, markWrong, outcomeFor, ownFactKind, STRUCTURED, unmarkWrong, warmUpBuiltin, spotsForSong, verticalPositionsFor } from "./fact-generator";
+import { factsForReplay, prepareSong, prepModelName, releasePrepModel, streamModelName, aiTimeFor, paceReport, allowedFacts, forgetTwitchAbout, pulledWithWrong, positionsFor, primeFacts, showsBanner, recentShown, restoreRecent, forgetSong, selfTest, setCurrentSong, generateFacts, factStats, markWrong, outcomeFor, ownFactKind, STRUCTURED, unmarkWrong, warmUpBuiltin, spotsForSong, verticalPositionsFor } from "./fact-generator";
 import { connectAboutAsker, onAboutAnswer } from "./twitch-about";
 import { factsOff, findSongFacts, saveSongFacts, setFactsOff, songFactsProblem } from "./song-facts";
 import { songSearchRoute } from "./song-search";
@@ -29,6 +29,7 @@ import { playHistory } from "./play-history";
 import { isNotMusic } from "./not-music";
 import { settledRevision } from "./fact-verifier";
 import { songKey } from "./wrong-facts";
+import { setCapped } from "./capped-map";
 import { styleFrom, StylePayload } from "./bubble-style";
 
 // HTTP + WebSocket server: follows the song source, writes facts on each song change, sends them to every overlay
@@ -38,7 +39,7 @@ const server = http.createServer(app);
 // Only this computer (local-only.ts)
 const fromHere = (host: string | undefined) => allowedHost(host, config.port, config.host);
 app.use((req, res, next) => (fromHere(req.get("host")) ? next() : res.status(403).end()));
-const MAX_WS_MESSAGE = 1024; // bytes; the overlay sends one small message (obs-streaming.ts)
+const MAX_WS_MESSAGE = 1024; // bytes; the overlay sends only small messages (obs-streaming.ts)
 const MAX_CLIENTS = 16; // overlays; OBS needs one per scene showing the source, more is not OBS
 const wss = new WebSocketServer({
   server,
@@ -75,6 +76,8 @@ let clientSeq = 0;
 
 // Bumped on every song change; a generation that finishes late sees it and drops its result
 let generation = 0;
+// Counts the saved facts sent for the song on now (showAgainIfOn): a turn that was writing sees it and doesn't send them again
+let shownAgain = 0;
 
 function send(ws: WebSocket, payload: FactsPayload | StylePayload): void {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
@@ -114,7 +117,18 @@ const obsStreaming = new ObsStreaming(restored && Date.now() - restored.savedAt 
 // The [Shown] lines: once per play of a song, as facts go out to an overlay; also the aired facts record
 const aired = new AiredFacts();
 const shown = new ShownLog(aired);
+// What each song put on screen this stream, so a replay shows other facts (#588); the newest songs kept
+const shownThisStream = new Map<string, Set<string>>();
+const SHOWN_SONGS_KEPT = 500;
+function noteShown(song: SSLSong, facts: Fact[]): void {
+  const key = songKey(song);
+  const seen = shownThisStream.get(key) ?? new Set<string>();
+  for (const f of facts) seen.add(f.text);
+  setCapped(shownThisStream, key, seen, SHOWN_SONGS_KEPT);
+}
+
 const logShown = (song: SSLSong, facts: Fact[]) => {
+  noteShown(song, facts);
   shown.log(song, facts);
   // [Shown] says what went out, not that an overlay drew it: this says how many connections it went to.
   if (facts.length) console.log(`[WS] Sent ${facts.length} bubble${facts.length === 1 ? "" : "s"} to ${clients.size} overlay${clients.size === 1 ? "" : "s"}`);
@@ -256,7 +270,7 @@ function resendRemaining(song: SSLSong, record: Fact[], first?: Fact): Fact[] | 
 }
 
 function remember(song: SSLSong, facts: NonNullable<FactsPayload["facts"]>): void {
-  saveSession({ song: { title: song.title, artist: song.artist }, facts, shownAt: factsShownAt, onSince: Date.now() - staleSong.onForMs(), recent: recentShown(), savedAt: Date.now(), earlier, ...(creditCount.since !== undefined ? { creditSince: creditCount.since, creditText: creditText() } : {}), ...(obsStreaming.state !== undefined ? { obsStreaming: obsStreaming.state } : {}) });
+  saveSession({ song: { title: song.title, artist: song.artist }, facts, shownAt: factsShownAt, playedMs: staleSong.onForMs(), playedPaused: paused, recent: recentShown(), savedAt: Date.now(), earlier, ...(creditCount.since !== undefined ? { creditSince: creditCount.since, creditText: creditText() } : {}), ...(obsStreaming.state !== undefined ? { obsStreaming: obsStreaming.state } : {}) });
 }
 
 
@@ -331,7 +345,7 @@ wss.on("connection", (ws, req) => {
     console.error(`[WS] Client #${client.id} error: ${err.message}`);
     drop();
   });
-  // The one message an overlay sends: whether OBS is streaming. Silence means the credit keeps its own timing
+  // One of the two messages an overlay sends (the other is "drew"): whether OBS is streaming. Silence means the credit keeps its own timing
   const status = watchForStatus(() =>
     console.log(`[WS] Client #${client.id} hasn't said whether OBS is streaming: it's outside OBS, or the Browser source's Page permissions don't allow it. The credit bubble keeps to its own timing.`)
   );
@@ -402,7 +416,7 @@ async function onSongChange(current: SSLQueueItem | null): Promise<void> {
   const token = ++generation;
   // The song that was on before a restart keeps its clock, so a stale one doesn't share again for a full limit
   const sameAsBefore = current && restored && sameRequest(restored.song, songList.toSong(current));
-  staleSong.follow(current, { onForMs: current && sameAsBefore ? carriedOnForMs(restored?.onSince, staleLimitMs(current)) : 0 });
+  staleSong.follow(current, { onForMs: current && sameAsBefore ? carriedOnForMs(restored, staleLimitMs(current)) : 0 });
   if (!current) {
     setCurrentSong(null);
     broadcast({ type: "clear" });
@@ -443,14 +457,19 @@ async function onSongChange(current: SSLQueueItem | null): Promise<void> {
   }
   broadcast(newSong(song));
 
+  // Played before this stream: other facts this time (#588), so nothing goes out early
+  const seenBefore = shownThisStream.get(songKey(song));
+  const replay = Boolean(seenBefore?.size);
   // Facts from data go out as soon as they're ready, while the AI writes (#256)
   let early: Fact[] | null = null;
-  const facts = await generateFacts(song, current, (data) => {
-    if (token !== generation) return;
+  const againAtStart = shownAgain;
+  const generated = await generateFacts(song, current, (data) => {
+    if (token !== generation || replay) return;
     early = data;
     const plan = planCredit(creditCount, data, { enabled: config.creditBubble, onAir: clients.size > 0 && !paused, testAt, now: Date.now(), ...spotsForSong(song)(0) });
     broadcast({ type: "facts_ready", song, facts: plan.facts }, plan.credit);
   });
+  const facts = replay && seenBefore ? await factsForReplay(song, generated, seenBefore) : generated;
   if (token !== generation) {
     console.log(`[Server] Discarding facts for "${song.title}": the song changed while generating`);
     return;
@@ -459,6 +478,8 @@ async function onSongChange(current: SSLQueueItem | null): Promise<void> {
     sendLater(song, early, facts);
     return;
   }
+  // The streamer saved the song's facts while the AI wrote: they're out already, and a second batch would replay the bubbles
+  if (shownAgain !== againAtStart && sameRequest(lastSent.song, song) && lastSent.ready) return;
   if (!clients.size && facts.length) {
     console.warn(
       `[Server] ${facts.length} facts ready for "${song.title}" but no overlay is connected. ` +
@@ -537,6 +558,8 @@ control.post("/style", (req, res) => {
   bubbleStyle = styleFrom(req.body?.style, req.body?.accent, req.body?.background, (line) => console.warn(`[Server] ${line}`), {
     scale: req.body?.scale,
     verticalScale: req.body?.verticalScale,
+    canvas: req.body?.canvas,
+    verticalCanvas: req.body?.verticalCanvas,
     icon: req.body?.icon,
     file: req.body?.file,
   });
@@ -672,7 +695,9 @@ function showAgainIfOn(song: SSLSong): boolean {
   if (shown && current) {
     generateFacts(songList.toSong(current), current)
       .then((facts) => {
-        if (sameSong(songFrom(lastSent.song), song)) broadcast({ type: "facts_ready", song: lastSent.song!, facts });
+        if (!sameSong(songFrom(lastSent.song), song)) return;
+        shownAgain++;
+        broadcast({ type: "facts_ready", song: lastSent.song!, facts });
       })
       .catch((err) => console.error("[SongFacts] Couldn't show the saved facts:", err));
   }

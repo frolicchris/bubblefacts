@@ -3,13 +3,13 @@ import * as os from "os";
 import * as path from "path";
 import { config } from "./config";
 import { Fact, SSLQueueItem, SSLSong } from "./types";
-import { articleMisfit, articleText, artistNames, companionOf, companionPages, curatedFacts, resetCuratedTurns, dropVersionTags, editionNotInTitle, explainMusicTerms, fetchGrounding, settledRevision, isCoverOf, isPerformerArticle, isPlaceholderRequest, keepsAttribution, mentionsName, notForStream, namesLoosely, normalizeTitle, numberedReference, otherParts, qualifierRepair, repairQualifier, repairScope, resolveGameAndTrack, restatesRequest, scopeRepair, screenClaims, splitGameAndTrack, summaryGate, support, supportingSentence, tooSimilar, workMatchConfidence, pageSummary, withSearches } from "./fact-verifier";
+import { aboutTheSong, articleText, artistNames, companionOf, companionPages, curatedFacts, resetCuratedTurns, dropVersionTags, editionNotInTitle, settledRevision, isCoverOf, isPerformerArticle, isPlaceholderRequest, notForStream, namesLoosely, normalizeTitle, numberedReference, otherParts, resolveGameAndTrack, restatesRequest, RESTATES_REQUEST, screenAnswer, screenCaptions, screenRest, splitGameAndTrack, support, supportingSentence, tooSimilar, withSearches, findReference, howSure, streamerHandle, sureArticle } from "./fact-verifier";
+import type { Caption, SureArticle } from "./fact-verifier";
 import { Candidate, MAX_BUBBLES, isLeadSentence, rankFacts } from "./fact-ranking";
 import { isNotMusic } from "./not-music";
 import { hasNoArtist, withoutArtistNote, withoutRequestCredit } from "./text";
 import { buildStatFacts, isOriginal, isOwnOriginal } from "./stat-facts";
 import { parseVideoTitle } from "./youtube-title";
-import { readings } from "./list-profile";
 import { topic } from "./topic";
 import { artistByTitle, cachedArtistByTitle, musicbrainzFacts, statedYear, statesAlbum, withoutYear } from "./musicbrainz";
 import { standardBreach } from "./content-standard";
@@ -21,20 +21,22 @@ import { factsOff, findSongFacts, hasOwnFacts, songFactLines, songIdentity } fro
 import { setCapped } from "./capped-map";
 import { blockArticle, blockedArticles, songKey, unblockArticle } from "./wrong-facts";
 import { logWrong } from "./wrong-log";
-import { busyThreads, cpuTimes, CpuWatch, CPU_SAMPLE_MS, othersCpuShare, Pace, PaceKeeper, paceLine, SHORT_CAPTIONS, shorterContext, wordsPerSecond } from "./pace";
+import { Pace, PaceKeeper, paceLine, SHORT_CAPTIONS, shorterContext } from "./pace";
 import { ABOUT_CREDIT, aboutIsChannelTalk, aboutIsMusicChannel, canAskAbout, forgetAbouts, loginForArtist, loginForHandle, twitchAbout } from "./twitch-about";
 import { PrepContext, prepContext, preparing, watchLookupTrouble } from "./prep-context";
-import { MatchResult, aboutAnotherWork, candidateProfile, dataFitsTarget, holdsForEveryVersion, matchLine, requestProfile, resolveWork } from "./work-resolver";
+import { dataFitsTarget, holdsForEveryVersion } from "./work-resolver";
+import { NOT_THIS_GAME, noteDropped } from "./grounding/work-match";
+import { qualifierOf } from "./grounding/relevance";
 import { PreparedEntry, PreparedFact, PreparedOutcome, preparedStore } from "./prepared-facts";
-import { NO_TODAY_DATE } from "./builtin-chat";
-import { templateThinks } from "./thinking";
+import { askAI, builtinState, Obsolete, prepModelName, runningTurn, streamModelName } from "./ai-client";
+
+// Moved to ai-client.ts (issue #226); still exported here for the files and tests that import them from this one
+export { askOpenAICompatible, prepModelName, releasePrepModel, streamModelName, SYSTEM_PROMPT, useBuiltinSession, warmUpBuiltin } from "./ai-client";
 
 // Song -> timed fact bubbles: the streamer's own, data facts, or AI captions retold from an article
 // and screened. No article: data, a Twitch About, else entry facts + topic packs (ARCHITECTURE.md: The life of one song)
 
 const OVERGENERATE = 3;          // spare captions; screening drops some
-const MAX_TOKENS = 512;
-const HOSTED_MAX_TOKENS = 2048;  // hosted reasoning models (Groq's gpt-oss) spend part on thinking
 
 // Spots, % of 1920x1080, clear of a queue panel top-left, camera top-right, goals bottom-right, banner
 // bottom-center. `left` = left edge, under ~66% so a 560px bubble fits
@@ -93,8 +95,8 @@ function clearOfBanner(p: Fact["position"]): Fact["position"] {
 
 /** The area's spots in order of use. `banner`: Now Playing or LIVE LEARN shows, so no spot reaches it */
 export const positionsFor = (area: string = config.bubbleArea, banner: boolean = config.nowPlaying): Array<Fact["position"]> => {
-  const spots = AREAS[area] ?? POSITIONS;
-  return banner ? spots.map(clearOfBanner) : spots;
+  const inArea = AREAS[area] ?? POSITIONS;
+  return banner ? inArea.map(clearOfBanner) : inArea;
 };
 /** Vertical safe area, % per edge, clear of phone apps' buttons and chat; mirrored in obs-overlay.css */
 export const VERTICAL_SAFE = { top: 14, bottom: 38, left: 6, right: 12 } as const;
@@ -170,8 +172,6 @@ const recentList = (): string[] => preparing()?.recent ?? recentFacts;
 const poolTurns = new Map<string, number>();
 let poolTurn = 0;
 const inFlight = new Map<string, Promise<Fact[]>>();
-// "@janeplayskeys", "Jane (@janeplayskeys)"
-const STREAMER_HANDLE = /(?:^|[\s(])@([A-Za-z0-9_]{3,25})\)?\s*$/;
 const songsLog = () => path.join(config.logDir, "songs.log");
 const SONGS_LOG_LABEL: Record<Outcome, string> = {
   grounded: "article",
@@ -209,21 +209,19 @@ export function resetPace(): void {
 const paced = () => config.aiProvider === "builtin" && !preparing();
 // To time facts as viewers wait for them
 let songStartedAt = 0;
-// Built-in model: last speed, GPU, making room for the stream, threads
-const builtinInfo: { wordsPerSecond: number | null; gpu: string | null; makingRoom: boolean; threads: number | null } = { wordsPerSecond: null, gpu: null, makingRoom: false, threads: null };
-const cpuWatch = new CpuWatch();
 
 /** /health's keeping-up report: the dashboard line and its measures */
 export function paceReport() {
   const pace: Pace = paced() ? pacer.pace() : "full";
   const average = pacer.averageMs();
+  const builtinInfo = builtinState();
   return {
     line: paceLine(pace),
     pace,
     averageWaitMs: average === null ? null : Math.round(average),
     wordsPerSecond: builtinInfo.wordsPerSecond,
     gpu: builtinInfo.gpu,
-    othersCpu: cpuWatch.latestShare === null ? null : Math.round(cpuWatch.latestShare * 100) / 100,
+    othersCpu: builtinInfo.othersCpu === null ? null : Math.round(builtinInfo.othersCpu * 100) / 100,
     freeMemoryMb: Math.round(os.freemem() / 1024 / 1024),
     makingRoom: builtinInfo.makingRoom,
     threads: builtinInfo.threads,
@@ -380,23 +378,6 @@ Wrong: "Paper Lanterns" sold 40,000 copies and reached the top 10.
 Right: In Japan, "Paper Lanterns" sold 40,000 copies by March 2009.
 Always name who said, wrote or thought something, and keep where, when and on which chart. Never start with "it", "they", "these" or "the records": use the name the text gives, or skip the statement.`;
 
-// Three of these in a row prove nothing
-const COMMON_WORDS = new Set("the of a an s are is was were to in on and it its that by for with as about lyrics album song band said wrote".split(" "));
-const words = (text: string) => text.toLowerCase().replace(/(\d),(\d)/g, "$1$2").match(/[a-z0-9]+/g) ?? [];
-const threeWords = (list: string[]) => list.slice(0, -2).map((w, i) => `${w} ${list[i + 1]} ${list[i + 2]}`);
-// Every three-word run in the examples, not all common words
-const EXAMPLE_WORDING = new Set(
-  RETELL_EXAMPLES.split("\n")
-    .filter((l) => /^(Text|Wrong|Right): /.test(l))
-    .flatMap((l) => threeWords(words(l.replace(/^\w+: /, ""))))
-    .filter((g) => g.split(" ").some((w) => !COMMON_WORDS.has(w)))
-);
-
-/** Three words in a row from an example that the reference lacks ("sound like a storm"); no other screen catches it */
-export function copiesExample(caption: string, context: string): boolean {
-  const source = ` ${words(context).join(" ")} `;
-  return threeWords(words(caption)).some((g) => EXAMPLE_WORDING.has(g) && !source.includes(` ${g} `));
-}
 /** For an artist's article: a line on another of their songs must say so, or chat takes it for the one playing */
 export const ARTIST_SONG_RULE = ` The text is about the artist, not only this song. When a statement is about a different song, album or hit, make the artist the subject of your caption and name that other work, like "Her breakthrough hit was 'TITLE'." with the real title from the text. Never write it as if it were about the song playing now.`;
 const CAPTION_RULES = `Nothing about the music video. Skip release dates, record labels, catalog numbers and formats unless the text has nothing better. Never mention the text, this prompt or what you could not find.`;
@@ -463,270 +444,17 @@ Follow every rule:
 9. No numbering, bullets, quotes, or headings. Output exactly ${want} lines and nothing else.`;
 }
 
-// --- Providers ---------------------------------------------------------
+// --- The AI ------------------------------------------------------------
+// The model clients are in ai-client.ts; this is what the stream adds around them
 
-/** Same for every provider; without one, node-llama-cpp adds its own (ARCHITECTURE.md: The life of one song) */
-export const SYSTEM_PROMPT =
-  "You write short trivia captions for a live music stream. You use only the reference text you are given, and you follow the instructions exactly.";
-
-let anthropic: import("@anthropic-ai/sdk").default | undefined;
-
-async function askAnthropic(prompt: string): Promise<string> {
-  if (!anthropic) {
-    const { default: Anthropic } = await import("@anthropic-ai/sdk");
-    anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
-  }
-  const res = await anthropic.messages.create({
-    model: config.anthropicModel,
-    max_tokens: MAX_TOKENS,
-    // No temperature: Anthropic's API (2026-10-21) rejects it
-    system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: prompt }],
-  });
-  return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-}
-
-async function postJSON<T>(url: string, body: unknown, timeoutMs: number, headers = {}): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`${url} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  return (await res.json()) as T;
-}
-
-const GROQ_FALLBACK_MODEL = "openai/gpt-oss-20b";
-
-function isModelGone(err: unknown): boolean {
-  return err instanceof Error && /returned (404|400):/.test(err.message) && /model_not_found|model_decommissioned|decommissioned|does not exist/i.test(err.message);
-}
-
-/** Any chat-completions AI; on Groq a retired hand-set model falls back once, not failing every song */
-export async function askOpenAICompatible(prompt: string): Promise<string> {
-  const send = async (model: string) => {
-    const data = await postJSON<{ choices?: Array<{ message?: { content?: string } }> }>(
-      `${config.openaiBaseUrl}/chat/completions`,
-      {
-        model,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-        temperature: config.temperature,
-        max_tokens: HOSTED_MAX_TOKENS,
-      },
-      config.openaiTimeoutMs,
-      { Authorization: `Bearer ${config.openaiApiKey}` }
-    );
-    return data.choices?.[0]?.message?.content ?? "";
-  };
-  try {
-    return await send(config.openaiModel);
-  } catch (err) {
-    if (!isGroqUrl(config.openaiBaseUrl) || config.openaiModel === GROQ_FALLBACK_MODEL || !isModelGone(err)) throw err;
-    console.warn(`Groq no longer has the model "${config.openaiModel}"; using ${GROQ_FALLBACK_MODEL} instead.`);
-    return send(GROQ_FALLBACK_MODEL);
-  }
-}
-
-// The host, not the name anywhere in the URL
-function isGroqUrl(url: string): boolean {
-  try {
-    return new URL(url).hostname === "api.groq.com";
-  } catch {
-    return false;
-  }
-}
-
-// Main host, then the fallback; returns text and the host that answered
-async function askOllama(prompt: string): Promise<[string, string]> {
-  const hosts = [config.ollamaBaseUrl, config.ollamaFallbackUrl].filter(Boolean);
-  let lastError: unknown;
-  for (const host of hosts) {
-    try {
-      const data = await postJSON<{ response: string }>(
-        `${host}/api/generate`,
-        {
-          model: config.ollamaModel,
-          system: SYSTEM_PROMPT,
-          prompt,
-          stream: false,
-          keep_alive: config.ollamaKeepAlive,
-          options: { temperature: config.temperature, num_predict: MAX_TOKENS },
-        },
-        config.ollamaTimeoutMs
-      );
-      return [data.response, host];
-    } catch (err) {
-      lastError = err;
-      console.warn(`[FactGen] Ollama at ${host} failed: ${err instanceof Error ? err.message : err}`);
-    }
-  }
-  throw lastError;
-}
-
-// node-llama-cpp is ESM: tsc would turn a plain import() into a failing require()
-const importModule = new Function("specifier", "return import(specifier)") as (s: string) => Promise<any>;
-
-/** A loaded model and one reusable chat session. Loading takes a few seconds, so it happens once. */
-/** `thinks`: a thinking model, answered with reasoning off (see `thinking.ts`). Unset in tests. */
-type Loaded = { session: any; thinks?: boolean; dispose?: () => Promise<void> };
-let builtin: Promise<Loaded> | undefined;
-// Prep model, when not the stream's (config.prepareModelPath)
-let prepBuiltin: Promise<Loaded> | undefined;
-let llamaRuntime: Promise<any> | undefined;
-
-// On the one shared runtime. `stream`: sets builtinInfo and starts the CPU watch (#314); the prep model (#296) doesn't
-async function loadModelFile(modelPath: string, stream: boolean): Promise<Loaded> {
-  const { getLlama, LlamaChatSession, JinjaTemplateChatWrapper, resolveChatWrapper } = await importModule("node-llama-cpp");
-  // Shipped binaries only: never compile llama.cpp on a musician's computer
-  const runtime = (llamaRuntime ??= getLlama({ build: "never", ...(config.llamaGpu === "off" ? { gpu: false } : {}) }));
-  // Drop only a runtime that failed; a failed model load keeps it, so the CPU watch still governs both
-  const llama = await runtime.catch((err: unknown) => {
-    if (llamaRuntime === runtime) llamaRuntime = undefined;
-    throw err;
-  });
-  const model = await llama.loadModel({ modelPath });
-  const context = await model.createContext({ contextSize: 4096 });
-  const template = model.fileInfo?.metadata?.tokenizer?.chat_template;
-  const thinks = templateThinks(template);
-  const session = new LlamaChatSession({
-    contextSequence: context.getSequence(),
-    systemPrompt: SYSTEM_PROMPT,
-    // A thinking model answers through its own template with reasoning switched off (issue #198).
-    // Any other gets the template the library would pick, without today's date (issue #431, builtin-chat.ts).
-    chatWrapper: thinks ? new JinjaTemplateChatWrapper({ template, reasoning: false }) : resolveChatWrapper(model, { customWrapperSettings: NO_TODAY_DATE }),
-  });
-  console.log(`[FactGen] Built-in model loaded (${llama.gpu || "cpu"}${thinks ? ", thinking off" : ""})`);
-  if (stream) {
-    builtinInfo.gpu = llama.gpu || "cpu";
-    watchCpu(llama, context.idealThreads as number);
-  }
-  return {
-    session,
-    thinks,
-    dispose: async () => {
-      await context.dispose();
-      await model.dispose();
-    },
-  };
-}
-
-function loadBuiltin(): Promise<Loaded> {
-  builtin ??= loadModelFile(config.modelPath, true).catch((err) => {
-    builtin = undefined; // next song retries
-    throw err;
-  });
-  return builtin;
-}
-
-// Standard prepares while Larger AI is on stream (#296)
-const usesPrepModel = () => Boolean(config.prepareModelPath) && config.prepareModelPath !== config.modelPath;
-
-function loadPrepBuiltin(): Promise<Loaded> {
-  if (!usesPrepModel()) return loadBuiltin();
-  prepBuiltin ??= loadModelFile(config.prepareModelPath, false).catch((err) => {
-    prepBuiltin = undefined;
-    throw err;
-  });
-  return prepBuiltin;
-}
-
-/** Frees the prep-only model after its last turn. Never throws */
-export async function releasePrepModel(): Promise<void> {
-  const loaded = prepBuiltin;
-  prepBuiltin = undefined;
-  if (!loaded) return;
-  await builtinQueue.catch(() => undefined);
-  await loaded.then((l) => l.dispose?.()).catch(() => undefined);
-}
-
-/** The model preparing now, for the store; "" for no AI */
-export function prepModelName(): string {
-  if (config.aiProvider === "builtin") return path.basename((usesPrepModel() ? config.prepareModelPath : config.modelPath) ?? "");
-  if (config.aiProvider === "anthropic") return `anthropic:${config.anthropicModel}`;
-  if (config.aiProvider === "openai") return `openai:${config.openaiModel}`;
-  if (config.aiProvider === "ollama") return `ollama:${config.ollamaModel}`;
-  return "";
-}
-
-/** Same naming; it rewrites the prep model's songs, last (#296) */
-export const streamModelName = (): string => (config.aiProvider === "builtin" ? path.basename(config.modelPath ?? "") : prepModelName());
-
-let cpuTimer: NodeJS.Timeout | undefined;
-
-// Fewer threads and low priority while other programs fill the CPU (#314; ARCHITECTURE.md: A slow or busy computer)
-function watchCpu(llama: { maxThreads: number }, usualThreads: number): void {
-  if (cpuTimer) return;
-  const usualMax = llama.maxThreads;
-  let priority: number | null = null;
-  try {
-    priority = os.getPriority();
-  } catch {
-    // unknown: left as is
-  }
-  let before = cpuTimes();
-  let ownBefore = process.cpuUsage();
-  cpuTimer = setInterval(() => {
-    const after = cpuTimes();
-    const own = process.cpuUsage(ownBefore);
-    const share = othersCpuShare(before, after, (own.user + own.system) / 1000);
-    before = after;
-    ownBefore = process.cpuUsage();
-    const busy = cpuWatch.read(share);
-    if (busy === builtinInfo.makingRoom) return;
-    builtinInfo.makingRoom = busy;
-    builtinInfo.threads = busy ? busyThreads(usualThreads) : null;
-    // From the next evaluation on; 0 (GPU default) = no limit
-    llama.maxThreads = busy ? busyThreads(usualThreads) : usualMax;
-    try {
-      if (busy) os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
-      else if (priority !== null) os.setPriority(priority);
-    } catch {
-      // Raising it back needs rights on Linux and macOS: stays low
-    }
-    console.log(
-      busy
-        ? `[Pace] Other programs use ${Math.round(share * 100)}% of the CPU: the AI uses ${busyThreads(usualThreads)} threads at low priority`
-        : "[Pace] The CPU is calm again: the AI uses all its threads"
-    );
-  }, CPU_SAMPLE_MS);
-  cpuTimer.unref();
-}
-
-type FakeSession = { prompt: (text: string, options: { signal: AbortSignal }) => Promise<string>; resetChatHistory: () => void };
-
-/** Tests only: fake chat sessions for the stream and prep models */
-export function useBuiltinSession(session: FakeSession, prepSession?: FakeSession): void {
-  builtin = Promise.resolve({ session });
-  prepBuiltin = prepSession ? Promise.resolve({ session: prepSession }) : undefined;
-}
-
-/** Loads at start-up: first song not slowed, failure shown at once. The desktop app watches both log lines */
-export async function warmUpBuiltin(): Promise<void> {
-  if (config.aiProvider !== "builtin") return;
-  try {
-    await loadBuiltin();
-  } catch (err) {
-    console.error(`[FactGen] Built-in model failed to load: ${err instanceof Error ? err.message : err}`);
-  }
-}
-
-const BUILTIN_TIMEOUT_MS = 90_000; // ms per song before it's stopped
-let builtinQueue: Promise<unknown> = Promise.resolve();
-
-// Song off stream: its AI work is dropped
-class Obsolete extends Error {}
 // Set by the server; null when unknown (tests, self-test)
 let currentKey: string | null = null;
-let running: { key: string | null; stop: AbortController; prep: boolean } | null = null;
 
 /** The song on stream; others' AI work stops, so quick skips build no backlog */
 export function setCurrentSong(song: SSLSong | null): void {
   // Stream before prep: the prep turn gives way, prepared later
-  if (song && running?.prep) running.stop.abort();
+  const turn = runningTurn();
+  if (song && turn?.prep) turn.stop.abort();
   const key = song ? songKey(song) : null;
   if (key !== currentKey) {
     // Ended while the AI wrote: too late (#314)
@@ -739,70 +467,26 @@ export function setCurrentSong(song: SSLSong | null): void {
     if (key) pacer.songStarted();
   }
   currentKey = key;
-  if (running?.key && running.key !== currentKey) {
+  const writing = runningTurn();
+  if (writing?.key && writing.key !== currentKey) {
     // A quick return to the song starts afresh, not joining this
-    inFlight.delete(running.key);
-    running.stop.abort();
+    inFlight.delete(writing.key);
+    writing.stop.abort();
   }
 }
 const obsolete = (key: string | null) => key !== null && currentKey !== null && key !== currentKey;
 
-// One chat session, songs in turn (ARCHITECTURE.md); output cut off at the timeout is still screened
-function askBuiltin(prompt: string, key: string | null = null): Promise<string> {
-  // Preparing: stopping the run stops its turn; may use its own model
-  const prep = preparing();
-  const run = async () => {
-    if (obsolete(key) || prep?.signal.aborted) throw new Obsolete();
-    const loadStarted = Date.now();
-    const { session, thinks } = await (prep && !prep.streamModel ? loadPrepBuiltin() : loadBuiltin());
-    // Loading the model (a first load, or after a switch) says nothing about how fast the computer writes facts:
-    // the wait viewers are timed on starts after it, and a song that changed meanwhile isn't written for.
-    const loadedMs = Date.now() - loadStarted;
-    if (!prep && loadedMs > 2000) songStartedAt += loadedMs;
-    if (obsolete(key) || prep?.signal.aborted) throw new Obsolete();
-    session.resetChatHistory();
-    const stop = new AbortController();
-    running = { key, stop, prep: Boolean(prep) };
-    const writing = Date.now();
-    try {
-      const text = (await session.prompt(prompt, {
-        temperature: config.temperature,
-        maxTokens: MAX_TOKENS,
-        // No token goes to thinking: the 512 are for captions (issue #198). Only set for a thinking model.
-        ...(thinks ? { budgets: { thoughtTokens: 0 } } : {}),
-        signal: AbortSignal.any([AbortSignal.timeout(BUILTIN_TIMEOUT_MS), stop.signal, ...(prep ? [prep.signal] : [])]),
-        stopOnAbortSignal: true,
-      })) as string;
-      if (stop.signal.aborted || prep?.signal.aborted) throw new Obsolete();
-      // Stream model's speed only (#314)
-      if (!prep) builtinInfo.wordsPerSecond = wordsPerSecond(text, Date.now() - writing) ?? builtinInfo.wordsPerSecond;
-      return text;
-    } finally {
-      running = null;
-    }
-  };
-  const turn = builtinQueue.then(run, run);
-  builtinQueue = turn.catch(() => undefined);
-  return turn;
-}
-
 async function askModel(prompt: string, key: string | null = null): Promise<string> {
   const started = Date.now();
   if (key) aiAsked.add(key);
-  let text: string;
-  let endpoint: string;
-  if (config.aiProvider === "builtin") {
-    text = await askBuiltin(prompt, key);
-    endpoint = "built-in model";
-  } else if (config.aiProvider === "anthropic") {
-    text = await askAnthropic(prompt);
-    endpoint = `anthropic (${config.anthropicModel})`;
-  } else if (config.aiProvider === "openai") {
-    text = await askOpenAICompatible(prompt);
-    endpoint = `${config.openaiBaseUrl} (${config.openaiModel})`;
-  } else {
-    [text, endpoint] = await askOllama(prompt);
-  }
+  const { text, endpoint } = await askAI(prompt, {
+    key,
+    obsolete: () => obsolete(key),
+    // A model load over 2s isn't the viewers' wait for this song's facts (#314)
+    waitedForLoad: (ms) => {
+      if (ms > 2000) songStartedAt += ms;
+    },
+  });
   const ms = Date.now() - started;
   // Preparing: kept out of /health and the dashboard
   if (preparing()) console.log(`[Prepare] ${endpoint} answered in ${(ms / 1000).toFixed(1)}s`);
@@ -874,24 +558,6 @@ async function boxForRequest(list: BoxFact[], page: string, song: SSLSong, read:
   return list;
 }
 
-interface SureArticle {
-  page: string;
-  names: string[];
-}
-
-// For its Wikidata item (#256): the AI reference's checks; null if none or unsure. Never throws
-async function sureArticle(song: SSLSong): Promise<SureArticle | null> {
-  try {
-    const { context, read } = await findReference(song);
-    if (!context || workMatchConfidence(read, context, song).level !== "sure" || (await summaryGate(read, context, song))) return null;
-    const names = [...new Set([...artistNames(song.artist ?? ""), ...artistNames(read.artist ?? "")])];
-    return { page: context.split("\n")[0], names };
-  } catch (err) {
-    console.warn(`[Grounding] Lookup for data facts failed for "${song.title}": ${err instanceof Error ? err.message : err}`);
-    return null;
-  }
-}
-
 // Data facts must meet the content standard too (#242); drops logged by reason. `names`: title, artist ("Smooth Criminal")
 function onStandard(facts: string[], names: string[] = []): string[] {
   return facts.filter((f) => {
@@ -925,46 +591,6 @@ function remember(shown: string[]): void {
   const list = recentList();
   list.push(...shown);
   list.splice(0, Math.max(0, list.length - RECENT_KEPT));
-}
-
-// Not its artist's or game's
-function aboutTheSong(song: SSLSong, context: string): boolean {
-  const { game, track } = resolveGameAndTrack(song);
-  if (!track || track === game) return true;
-  return mentionsName(normalizeTitle(context.split("\n")[0]), [normalizeTitle(track)]);
-}
-
-const MAX_MISFITS = 2; // articles skipped before giving up on a reading
-
-// Skips misfits (articleMisfit) and searches again: "Jezebel" by Sade finds the singer, not the queen
-async function fittingGrounding(song: SSLSong, reading: SSLSong): Promise<string> {
-  const skip = new Set<string>();
-  for (;;) {
-    const found = await fetchGrounding(reading, skip);
-    const why = found ? articleMisfit(song, found) : "";
-    if (!why) return found;
-    const page = found.split("\n")[0];
-    console.log(`[Grounding] "${page}" ${why}, skipping`);
-    skip.add(page);
-    if (skip.size >= MAX_MISFITS) return "";
-  }
-}
-
-/** The reference ("" for none) and the reading that found it; readings tried in turn */
-export async function findReference(song: SSLSong): Promise<{ context: string; read: SSLSong }> {
-  let context = "";
-  let read = song;
-  for (const reading of readings(song)) {
-    const found = await fittingGrounding(song, reading);
-    if (!found) continue;
-    // Artist's article is the weakest find: kept, but later readings may do better
-    const onlyTheArtist = artistNames(reading.artist ?? "").includes(normalizeTitle(found.split("\n")[0]));
-    if (context && onlyTheArtist) continue;
-    context = found;
-    read = reading;
-    if (!onlyTheArtist) break;
-  }
-  return { context, read };
 }
 
 // Queue entry facts, topped up from the topic packs; true by construction
@@ -1027,6 +653,42 @@ function takeTurns(pool: string[], n: number): string[] {
 
 // Not the streamer's or the song list's
 const fromASource = (f: Fact) => !WRITTEN_BY_STREAMER.has(f.source) && f.source !== SOURCE.songList;
+
+// Songs whose artist or game facts were left out (another act's, or the game may be another work): none on a replay either
+const noArtistFacts = new Set<string>();
+const REPLAY_ARTIST_FACTS = 2;
+
+/**
+ * A song played again this stream (#588): its facts not shown yet, then up to two about its artist or game,
+ * else fewer bubbles, never the same fact again. The streamer's own and the song list's always stay.
+ * `shown`: the texts this song's earlier plays put on screen (server.ts)
+ */
+export async function factsForReplay(song: SSLSong, facts: Fact[], shown: ReadonlySet<string>): Promise<Fact[]> {
+  const unseen = facts.filter((f) => !fromASource(f) || !shown.has(f.text));
+  const used = facts.length - unseen.length;
+  if (!used) return facts;
+  let extra: string[] = [];
+  const read = withoutNote(song);
+  if (!noArtistFacts.has(songKey(song)) && !hasNoArtist(read.artist ?? "")) {
+    const { game } = resolveGameAndTrack(read);
+    const about = game || read.artist;
+    const taken = new Set([...shown, ...unseen.map((f) => f.text), ...recentList()]);
+    extra = onStandard(await artistFacts(about), [about])
+      .filter((f) => !taken.has(f) && !restatesRequest(f, song) && !unseen.some((u) => tooSimilar(f, u.text)))
+      .slice(0, Math.min(used, REPLAY_ARTIST_FACTS));
+  }
+  console.log(`[FactGen] "${withoutRequestCredit(song.title)}": played again this stream, ${unseen.length} of ${facts.length} facts not shown yet, ${extra.length} about the artist`);
+  if (extra.length) remember(extra);
+  const spotFor = spotsForSong(song);
+  // Re-timed in order: the first bubble at the start, as on any play
+  const texts = [...unseen.map((f) => f.text), ...extra];
+  const added = new Map(unseen.map((f) => [f.text, f]));
+  return texts.map((text, i) => ({
+    ...(added.get(text) ?? { text, source: SOURCE.wikidata, durationSeconds: config.factDurationSeconds }),
+    delaySeconds: i * config.factIntervalSeconds,
+    ...spotFor(i),
+  }));
+}
 
 // Tagged facts first; pool facts take turns (one beside sourced facts, else every bubble); then the rest
 async function generate(song: SSLSong, entry: SSLQueueItem | null, onEarly?: EarlyFacts): Promise<{ facts: Fact[]; ttlMs: number }> {
@@ -1113,13 +775,14 @@ async function liveLearnFacts(song: SSLSong, want: number, asked: SSLSong): Prom
 async function twitchAboutFacts(song: SSLSong, want: number, asked: SSLSong): Promise<Generated | null> {
   // A guessed artist is no name to match a stranger's channel on.
   // A credit "Jane (@janeplayskeys)" names a channel, though the @name may be from another site: checked below.
-  const handle = STREAMER_HANDLE.exec(song.artist ?? "")?.[1]?.toLowerCase();
+  const handle = streamerHandle(song)?.toLowerCase();
   const login = song.artistFromTitle || song.artistUncertain ? "" : handle ? loginForHandle(handle) : loginForArtist(song.artist ?? "");
   if (!login || taggedFactsFor(song).length) return null;
   try {
     // Without an AI nothing has looked for the article yet, and a song with one is never looked up here.
     if (!handle && config.aiProvider === "none" && (await findReference(song)).context) return null;
-    const about = await twitchAbout(login);
+    // What the channel streams is asked only for a credited @name, the one case that decides on it
+    const about = await twitchAbout(login, { category: Boolean(handle) });
     if (!about) return null;
     if (handle && !aboutIsMusicChannel(about)) {
       console.log(`[FactGen] "${song.title}": the Twitch channel @${handle} doesn't look like a music channel, so its About isn't shown`);
@@ -1151,7 +814,9 @@ export function forgetTwitchAbout(): void {
 async function friendsOriginalAbout(song: SSLSong, entry: SSLQueueItem | null, want: number, asked: SSLSong): Promise<Generated | null> {
   const names = [config.sslStreamerName, config.streamerDisplayName];
   if (!canAskAbout() || !config.originals || !isOriginal(entry, names) || isOwnOriginal(entry, names)) return null;
-  return (await findReference(song)).context ? null : twitchAboutFacts(song, want, asked);
+  // A handle credit is never looked up in an encyclopedia: its About is the only source.
+  if (!streamerHandle(song) && (await findReference(song)).context) return null;
+  return twitchAboutFacts(song, want, asked);
 }
 
 // Entry facts and the streamer's notes, no lookup; null if not an original
@@ -1173,19 +838,6 @@ function originalFacts(song: SSLSong, entry: SSLQueueItem | null, want: number, 
 // For the scored match when the article is cached
 const searchesFor = new Map<string, string[][]>();
 
-// work-resolver.ts on what the lookup already read; unreadable = unknown. Never throws
-async function scoreMatch(song: SSLSong, read: SSLSong, context: string): Promise<MatchResult> {
-  const page = context.split("\n")[0];
-  const summary = await pageSummary(page).catch(() => null);
-  const mb = await musicbrainzFacts(read);
-  const credited = statedYear(mb) || statesAlbum(mb) ? true : null;
-  const searches = searchesFor.get(songKey(song)) ?? [];
-  const rank = searches.some((s) => s[0] === page) ? 0 : -1;
-  const pick = candidateProfile(page, articleText(page) || context.slice(page.length + 1), summary?.description ?? "", rank);
-  const others = [...new Set(searches.flat())].filter((t) => t !== page).map((t) => candidateProfile(t));
-  return resolveWork(requestProfile(song, read, credited), pick, others);
-}
-
 // Article captions, screened; data facts if no article or unsure; else entry facts (unless `sourcedOnly`)
 async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: number, sourcedOnly: boolean, asked: SSLSong, onEarly?: EarlyFacts): Promise<Generated> {
   // Prepared by this same function (#293): shown at once after re-checks
@@ -1196,7 +848,7 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
   let context = "";
   let read = song;
   // Another music content creator's piece: no encyclopedia knows it
-  const handle = STREAMER_HANDLE.exec(song.artist ?? "")?.[1];
+  const handle = streamerHandle(song);
   if (handle) console.log(`[FactGen] "${song.title}" is credited to a streamer (@${handle}): only their Twitch About is looked up`);
   // "Off-List YouTube Request < 5 Min (Free)": a queue slot; its "article" would be YouTube's
   const placeholder = isPlaceholderRequest(song);
@@ -1233,28 +885,11 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
     return { facts: toFacts(song, lines, entrySource), ttlMs: RETRY_MS };
   }
 
-  // Unsure it's this song's article (#255): data facts only. Wikipedia's summary can say so too (disambiguation, a film)
-  let match = context && config.abstain ? workMatchConfidence(read, context, song) : null;
-  // Artist found by title alone: data facts at most
-  if (context && song.artistFromTitle && match?.level !== "unsure") match = { level: "unsure", reason: "the artist was found by the title alone" };
-  if (match?.level === "sure") {
-    const why = await summaryGate(read, context, song);
-    if (why) match = { level: "unsure", reason: why };
-  }
-  // Scored match (#172): shadow logs; scored holds back, never adds
-  const scored = context && config.match !== "rules" ? await scoreMatch(song, read, context) : null;
-  if (scored) {
-    console.log(matchLine(scored, song.title));
-    const rules = match?.level === "unsure" ? "unsure" : "sure";
-    if (config.match === "shadow" && (rules === "sure") !== (scored.decision === "sure")) console.log(`[Grounding] match differs: rules ${rules}, scored ${scored.decision} for "${song.title}"`);
-  }
-  // Score not sure: no captions, only data true of every version (who wrote it)
-  const dataOnly = config.match === "scored" && Boolean(scored) && scored?.decision !== "sure";
+  // Which article, and how sure (grounding/reference.ts): logs the scored match and why it's unsure
+  const { level, match, scored, dataOnly, sure } = await howSure({ song, read, context, searches: () => searchesFor.get(songKey(song)) ?? [] });
   // Data fact fits the requested version (a year tag)
   const fitsTarget = (f: string) => config.match !== "scored" || !scored || dataFitsTarget(f, scored.request);
-  if (match?.level === "unsure" || dataOnly) {
-    const why = match?.level === "unsure" ? match.reason : scored?.decision === "abstain" ? `the article may be another work (${scored.top.points})` : "the scored match is not sure";
-    console.log(`[Grounding] unsure: ${why} ("${context.split("\n")[0]}" for "${song.title}"), showing facts from data only`);
+  if (level === "unsure") {
     const fresh = (list: string[]) => list.filter((f) => !recentList().includes(f) && !restatesRequest(f, song) && (!dataOnly || holdsForEveryVersion(f)) && fitsTarget(f));
     const data = fresh(await structuredFacts(song, read));
     // Too few: up to two Wikidata facts on its artist or game
@@ -1263,7 +898,9 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
     // Series as artist, game in title: that game's facts, not the series' first
     const about = isPerformerArticle(page, articleText(page) || context) ? page : titleGame(read.title, game) || game;
     // MusicBrainz says the article is another act's: no artist facts
-    const sameName = /^MusicBrainz credits /.test(match?.reason ?? "");
+    // Or the game named is likely another work: a tie-in, or found after dropping a name (#587)
+    const sameName = /^MusicBrainz credits /.test(match?.reason ?? "") || NOT_THIS_GAME.test(match?.reason ?? "");
+    if (sameName || dataOnly) noArtistFacts.add(songKey(song));
     const extra = !sameName && !dataOnly && data.length + taggedFor(song).pool.length < 2 ? fresh(onStandard(await artistFacts(about), [about])).slice(0, 2) : [];
     for (const f of extra) setCapped(structuredLabel, f, SOURCE.wikidata, MAX_KEPT);
     const shown = rankedData([...data, ...extra.filter((f) => !data.includes(f))], want);
@@ -1280,8 +917,7 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
 
   // Too busy to finish in time (#314): data facts only, kept RETRY_MS so a later play gets the AI's
   if (paced() && !pacer.aiThisSong()) {
-    const sureNow = match?.level === "sure" ? { page: context.split("\n")[0], names: [...new Set([...artistNames(song.artist ?? ""), ...artistNames(read.artist ?? "")])] } : null;
-    const data = (await structuredFacts(song, read, Promise.resolve(sureNow))).filter((f) => !recentFacts.includes(f) && !restatesRequest(f, song) && fitsTarget(f));
+    const data = (await structuredFacts(song, read, Promise.resolve(sure))).filter((f) => !recentFacts.includes(f) && !restatesRequest(f, song) && fitsTarget(f));
     const shown = rankedData(data, want);
     console.log(`[Pace] "${song.title}": the computer is busy, ${shown.length} quick facts and no AI`);
     if (shown.length) {
@@ -1297,7 +933,6 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
 
   // Data facts beside the AI (artist's or game's article, or a sure one: #256), sent early so a busy PC shows them first
   const page = context.split("\n")[0];
-  const sure = context && match?.level === "sure" ? { page, names: [...new Set([...artistNames(song.artist ?? ""), ...artistNames(read.artist ?? "")])] } : null;
   // At least one caption's room; at most MAX_DATA_FACTS
   const dataRoom = Math.min(MAX_DATA_FACTS, want > 1 ? want - 1 : want);
   let aiDone = false;
@@ -1352,18 +987,12 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
     throw err;
   }
   aiDone = true;
-  // Shared answer: a line naming its first song's track is about that one
-  const otherTrack = shared && normalizeTitle(shared.track) !== normalizeTitle(track) ? normalizeTitle(shared.track) : "";
-  const lines = answer.split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => {
-    if (otherTrack && mentionsName(normalizeTitle(l), [otherTrack])) {
-      console.log("[Screen] DROP (names the song it was first written for)");
-      return false;
-    }
-    if (!context || !copiesExample(l, context)) return true;
-    console.log("[Screen] DROP (copies an example)");
-    return false;
-  });
-  const songFacts = await dataFacts;
+  const answerLines = answer.split("\n").map((l) => l.trim()).filter(Boolean);
+  // Every drop is in screening/captions.ts: the checks on the whole answer now, the rest once the data lookups are in
+  const answerCheck = { lines: answerLines, context, read, examples: RETELL_EXAMPLES, writtenFor: shared?.track, log: (line: string) => console.log(line) };
+  const answered = screenAnswer(answerCheck);
+  // Wikidata and MusicBrainz facts, read beside the AI
+  const fromData = await dataFacts;
   // A cover on the original's article: only songwriter infobox facts hold
   const allBox = await boxLookup;
   // An infobox naming another artist is their record, even if the article never names this one
@@ -1373,52 +1002,32 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
   const boxFacts = (cover ? allBox.filter((b) => /^(?:writers?|songwriters?|composer|lyricists?):/.test(b.evidence)) : allBox).filter(
     (b) => onStandard([b.text], [read.title, read.artist ?? ""]).length > 0
   );
-  const cited = Boolean(context) && citesSentences();
-  const { kept, rejected, sources: citedSentence } = screenClaims(lines, context, { otherParts: otherParts(context, track), track: aboutTheSong(read, context) ? undefined : track, cited, artists: artistNames(read.artist ?? "") });
-  // Reason only, never the words: logs mustn't spread what was held back (#242, #262)
-  for (const r of rejected) console.log(`[Screen] DROP (${r.reason})`);
-  // A "someone said" caption must keep who said it
-  const attributed = kept.filter((f) => {
-    if (context && !keepsAttribution(f, context)) {
-      console.log("[Screen] DROP (drops who said it)");
-      return false;
-    }
-    if (loadedCaption(f, [read.title, read.artist ?? ""], isPerformerArticle(page, articleText(page) || context))) {
-      console.log("[Screen] DROP (loaded wording)");
-      return false;
-    }
-    // Opens on a sister work ("Some Game II sold")
-    if (config.match === "scored" && scored && aboutAnotherWork(f, scored.request, scored.target)) {
-      console.log("[Screen] DROP (about another work)");
-      return false;
-    }
-    return true;
-  });
-  const unseen = attributed.filter((f) => !recentList().some((r) => tooSimilar(r, f)));
-  if (unseen.length < attributed.length) console.log(`[Screen] DROP ${attributed.length - unseen.length} already shown for an earlier song`);
-  // Restore a dropped limit ("in Japan", "usually"); drop the caption if it has no clear place
-  const repaired = new Map<string, string>();
-  const fresh = unseen.filter((f) => {
-    const scoped = context && scopeRepair.on ? repairScope(f, context) : f;
-    const fixed = context && qualifierRepair.on ? repairQualifier(scoped, context) : { text: scoped };
-    if ("drop" in fixed) {
-      console.log(`[Screen] DROP (${fixed.drop})`);
-      return false;
-    }
-    if (fixed.text !== f) console.log(`[Screen] SCOPE: ${f.slice(0, 70)} -> ${fixed.text.slice(0, 110)}`);
-    repaired.set(f, fixed.text);
-    return true;
-  });
-  // Fixed plain words for music terms
-  const plain = new Map(fresh.map((f) => [f, explainMusicTerms(repaired.get(f) as string)]));
+  // Read now: another song may have been shown during the lookups
+  const screened = screenRest(
+    {
+      ...answerCheck,
+      song,
+      otherParts: otherParts(context, track),
+      cited: Boolean(context) && citesSentences(),
+      recent: recentList(),
+      scored: config.match === "scored" && scored ? scored : undefined,
+    },
+    answered
+  );
+  const { kept: usable, sources: citedSentence } = screened;
+  // Past the whole-answer checks; dropped by screenClaims
+  const generated = answerLines.length - screened.dropped.filter((d) => d.step === "answer").length;
+  const claimDrops = screened.dropped.filter((d) => d.step === "claims").length;
+  // A line that only repeats the request still says what it says
+  const freshTexts = [...usable.map((c) => c.text), ...screened.dropped.filter((d) => d.reason === RESTATES_REQUEST).map((d) => d.caption)];
   // Song's data facts, then the infobox's: at most dataRoom, none a caption already says; early ones stay as sent
-  const aboutSong = songFacts.filter((f) => !artistSentences.has(f));
+  const aboutSong = fromData.filter((f) => !artistSentences.has(f));
   const candidates = [...(early.length ? [] : rankedData(aboutSong, MAX_BUBBLES)).map((text) => ({ text, values: valuesIn(text), evidence: "" })), ...boxFacts];
   const structured: string[] = early.map((f) => f.text);
   for (const c of candidates) {
     if (structured.length >= dataRoom) break;
     if (recentList().includes(c.text) || restatesRequest(c.text, song) || !fitsTarget(c.text)) continue;
-    if (alreadySaid(c.values, [...fresh, ...structured])) continue;
+    if (alreadySaid(c.values, [...freshTexts, ...structured])) continue;
     structured.push(c.text);
     if (c.evidence) {
       setCapped(structuredLabel, c.text, `${SOURCE.infobox}${page}`, MAX_KEPT);
@@ -1426,23 +1035,24 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
     }
   }
   // Artist fact beyond dataRoom: never displaces a song fact
-  const artistFact = songFacts.find((f) => artistSentences.has(f) && !structured.includes(f) && !alreadySaid(valuesIn(f), fresh));
+  const artistFact = fromData.find((f) => artistSentences.has(f) && !structured.includes(f) && !alreadySaid(valuesIn(f), freshTexts));
   if (artistFact) structured.push(artistFact);
-  // A spare replaces a line that only repeats title and artist
-  const usable = fresh.filter((f) => !restatesRequest(plain.get(f) as string, song));
-  const cites = new Map(usable.flatMap((f) => (citedSentence?.has(f) ? [[plain.get(f) as string, citedSentence.get(f) as string] as const] : [])));
+  const cites = new Map(usable.flatMap((c) => (c.cited !== undefined ? [[c.plain, c.cited] as const] : [])));
   // Sent facts first, as sent; captions fill the rest
   const room = early.length ? Math.max(0, Math.min(want, MAX_BUBBLES) - early.length) : want;
   const sent = early.map((f) => f.text);
   const lead = structured.filter((f) => !sent.includes(f));
-  const captions = context && config.sourceRisk ? rankedFromArticle(lead, usable, context, plain, citedSentence, room, resolveGameAndTrack(read).track) : bestSupported(lead, usable, context, plain, citedSentence, room);
+  // rankedFromArticle still takes the captions as text and a map to their final words
+  const captions = context && config.sourceRisk
+    ? rankedFromArticle(lead, usable.map((c) => c.text), context, new Map(usable.map((c) => [c.text, c.plain])), citedSentence, room, resolveGameAndTrack(read).track)
+    : bestSupported(lead, usable, context, room);
   const later = captions.filter((c) => !sent.includes(c));
   const shown = early.length ? [...sent, ...later] : captions;
   // early ones were remembered when sent
   remember(early.length ? later : shown);
-  console.log(`[Screen] "${song.title}": ${lines.length} generated, ${rejected.length} dropped, ${shown.length} shown`);
+  console.log(`[Screen] "${song.title}": ${generated} generated, ${claimDrops} dropped, ${shown.length} shown`);
   // Not for a shared answer: this song's own ask may do better
-  if (lines.length && !usable.length && !short && !shared) setCapped(screenedOut, askedKey, screenedKey(page, writer), MAX_KEPT);
+  if (generated && !usable.length && !short && !shared) setCapped(screenedOut, askedKey, screenedKey(page, writer), MAX_KEPT);
   else if (usable.length) screenedOut.delete(askedKey);
 
   if (shown.length) {
@@ -1596,30 +1206,27 @@ function rankedFromArticle(
 }
 
 // SOURCE_RISK=off: data facts, then the best-supported captions in order
-function bestSupported(
-  data: string[],
-  captions: string[],
-  context: string,
-  plain: ReadonlyMap<string, string>,
-  cited: ReadonlyMap<string, string> | undefined,
-  want: number
-): string[] {
+function bestSupported(data: string[], captions: Caption[], context: string, want: number): string[] {
   const room = Math.max(0, want - data.length);
   const best = new Set(
     captions
-      .map((f, i) => ({ f, i, score: context ? support(f, context, cited?.get(f)) : 0 }))
+      .map((c, i) => ({ text: c.text, i, score: context ? support(c.text, context, c.cited) : 0 }))
       .sort((a, b) => b.score - a.score || a.i - b.i)
       .slice(0, room)
-      .map((x) => x.f)
+      .map((x) => x.text)
   );
-  return [...data, ...captions.filter((f) => best.has(f)).map((f) => plain.get(f) as string)].slice(0, want);
+  return [...data, ...captions.filter((c) => best.has(c.text)).map((c) => c.plain)].slice(0, want);
 }
 
 /** Without the artist's bracket note or the title's requester credit; same object if neither */
 export function withoutNote(song: SSLSong): SSLSong {
   const artist = withoutArtistNote(song.artist ?? "");
   const title = withoutRequestCredit(song.title) || song.title;
-  return artist === (song.artist ?? "").trim() && title === song.title ? song : { ...song, title, artist };
+  if (artist === (song.artist ?? "").trim() && title === song.title) return song;
+  const out = { ...song, title, artist };
+  // Kept aside to check an article against (#587); the request itself goes on without it
+  if (artist !== (song.artist ?? "").trim()) noteDropped(out, qualifierOf(song.artist ?? "") ?? "");
+  return out;
 }
 
 // Own facts, live learn, original, then groundedFacts. `sourcedOnly`: no entry facts. `asked`: the request;
@@ -1728,6 +1335,7 @@ const revisions = new Map<string, number>();
 /** Tests only. Keeps outcomes (true for /recent), structuredLabel (fixed) and Wrong blocks (Undo only) */
 export function clearFactCache(): void {
   factCache.clear();
+  noArtistFacts.clear();
   recentFacts.length = 0;
   poolTurns.clear();
   inFlight.clear();
@@ -1804,8 +1412,10 @@ export async function selfTest(variant = 0): Promise<{ generated: number; kept: 
     "It was recorded with a string quartet in Lisbon. The game was directed by John Smith and released for the Nintendo Switch.";
   const song: SSLSong = { title, artist: "Starfall" };
   const lines = (await askModel(groundedPrompt(song, context, 4))).split("\n").map((l) => l.trim()).filter(Boolean);
-  const { kept } = screenClaims(lines, context, { cited: citesSentences() });
-  return { generated: lines.length, kept, ms: Date.now() - started };
+  // Every drop the stream would make, in the words it would show; quietly. No facts shown before: a made-up
+  // song tests the writer and the screens, not what this stream happened to show
+  const { kept } = screenCaptions({ lines, context, song, read: song, otherParts: otherParts(context, resolveGameAndTrack(song).track), cited: citesSentences(), examples: RETELL_EXAMPLES, recent: [] });
+  return { generated: lines.length, kept: kept.map((c) => c.plain), ms: Date.now() - started };
 }
 
 /** After a song's own facts change: its next generation starts over */

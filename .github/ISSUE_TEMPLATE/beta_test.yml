@@ -18,7 +18,12 @@ body:
       description: Shown at the bottom of the app.
       # Newest first. `npm run bump -- VERSION` adds each new one at the top (docs/RELEASING.md).
       options:
+        - 2.3.0
+        - 2.3.0-beta.3
+        - 2.3.0-beta.2
         - 2.3.0-beta.1
+        - 2.2.2
+        - 2.2.1
         - 2.2.0
         - 2.2.0-rc.2
         - 2.2.0-rc.1
@@ -55,7 +60,7 @@ body:
     attributes:
       label: Build (optional)
       description: The app fills this in. It says which build you have, and whether it's a test build.
-      placeholder: 2.3.0-beta.1
+      placeholder: 2.3.0
   - type: dropdown
     id: os
     attributes:
@@ -86,6 +91,7 @@ body:
         - StreamElements
         - Now playing file
         - Now playing file (Nightbot)
+        - Now playing file (What's Now Playing)
   - type: input
     id: osversion
     attributes:

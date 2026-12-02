@@ -1,8 +1,34 @@
 {
+  "2.3.0": [
+    "Share a look: import a Style file another musician or DJ made, save your own, or pick one of three ready-made Styles.",
+    "One-click setup for What's Now Playing, the free DJ track app.",
+    "Share song facts with other apps: the song the moment it starts, its facts and what's next, never who requested it.",
+    "Settings shows one section at a time."
+  ],
+  "2.3.0-beta.3": [
+    "Settings shows one section at a time, and every Style, ready-made or imported, is in one Style list.",
+    "One-click setup for What's Now Playing, the free DJ track app.",
+    "Fixed: facts you save while the AI is writing no longer show twice.",
+    "The requesting viewer's name stays out of the log and reports."
+  ],
+  "2.3.0-beta.2": [
+    "Share a look: import a Style file another musician or DJ made, save your own, or pick one of three ready-made looks.",
+    "Share song facts with other apps: the other app is also told the next song in your queue, never who requested it.",
+    "A song left on your list too long stops its bubbles and sharing until your next song. Settings sets how long.",
+    "Fixed: a credited @name that isn't the creator's Twitch channel no longer shows a stranger's About text."
+  ],
   "2.3.0-beta.1": [
     "Share song facts with other apps: the song is shared the moment it starts, and who requested it is never sent.",
     "Songs credited to a Twitch @name get a line or two from that creator's Twitch About.",
     "Songs credited to their writers, not the performer, still get facts from the song's article."
+  ],
+  "2.2.2": [
+    "Nothing changes if you installed BubbleFacts from the website.",
+    "The Microsoft Store version now names the oldest Windows it supports, as the Store requires."
+  ],
+  "2.2.1": [
+    "Nothing changes if you installed BubbleFacts from the website.",
+    "A Microsoft Store version for Windows is on its way. The Store updates it, so it has no in-app update."
   ],
   "2.2.0": [
     "Prepare my songs: facts ready the moment a song starts. Turn it on in Settings.",
@@ -18,7 +44,7 @@
   ],
   "2.2.0-rc.1": [
     "The bubble that says where the facts come from now shows once each stream, the moment you go live in OBS.",
-    "Online AIs and Ollama are a legacy choice, leaving in 3.0. Their facts carry a bubble saying BubbleFacts hasn't checked them.",
+    "Online AIs and Ollama are a legacy choice, kept for anyone who already chose one. Their facts carry a bubble saying BubbleFacts hasn't checked them.",
     "BubbleFacts Lite is retired. This is its last update; install the full BubbleFacts to keep getting updates, your settings and facts carry over."
   ],
   "2.2.0-beta.4": [

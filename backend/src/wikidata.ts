@@ -6,6 +6,7 @@ import { USER_AGENT } from "./grounding/wikipedia";
 import { SSLSong } from "./types";
 import { escapeRe } from "./text";
 import { fitOrSplit, packFacts } from "./data-facts";
+import { isPlaceholderLabel } from "./labels";
 import { albumYear, anyBoxOf, boxBacksPlace, boxBacksYear, boxNeighbor, boxProducers, boxWriters, boxYear, Infobox, sameCredits, sameTitle, songBoxOf } from "./infobox";
 
 // Plain facts from Wikidata (CC0) for songs with no article (#23): each a template filled from one
@@ -184,9 +185,12 @@ export function factsFromEntity(song: Entity, labels: Record<string, Entity>, ti
   // A later year than the song's album is a single's: the song came out with the album
   const dated = told ? told === first : box === undefined || !yearOnly(song);
   const y = first && (!described.length || described.includes(first)) && dated && !(album && album < first) ? first : null;
-  // Not a disambiguation page or list ("Wikimedia ..."), whose label may be "-"
+  // A release, or an item with no description: not a page or list ("Wikimedia ...", "singles discography") or a country
   const partOf = itemIds(song, "P361")
-    .filter((id) => !/^Wikimedia\b/i.test(labels[id]?.descriptions?.en?.value ?? ""))
+    .filter((id) => {
+      const about = labels[id]?.descriptions?.en?.value ?? "";
+      return !about || (RELEASE_ITEM.test(about) && !/^Wikimedia\b|\bdiscography\b/i.test(about));
+    })
     .map((id) => cleanLabel(label(labels[id])))
     .filter(Boolean);
   if (y && partOf.length) facts.push(...fitOrSplit(`${q} came out in ${y} and appears on ${partOf[0]}.`, [`${q} came out in ${y}.`, `${q} appears on ${partOf[0]}.`]));
@@ -325,7 +329,8 @@ export function artistFactsFromEntity(e: Entity, labels: Record<string, Entity>,
   const where = place && /^(United States|United Kingdom|United Arab Emirates|Netherlands|Philippines|Czech Republic|Dominican Republic|Bahamas|Gambia|Maldives)\b/.test(place) ? `the ${place}` : place;
   const verb = person ? "was born" : "formed";
   const genres = named("P136").slice(0, 2);
-  const labelsOf = named("P264").slice(0, 2);
+  // No placeholder such as "self-released" named as a label (#586)
+  const labelsOf = named("P264").filter((l) => !isPlaceholderLabel(l)).slice(0, 2);
   // As few bubbles as fit: the first sentence names the artist, the rest short
   const parts: Array<{ full: string; short: string }> = [];
   if (when || where) {
@@ -337,13 +342,27 @@ export function artistFactsFromEntity(e: Entity, labels: Record<string, Entity>,
   return packFacts(parts).slice(0, 2);
 }
 
-/** The one performer or game labeled exactly `want` (not an alias); two (a band and a game, a remake) give none */
+// A film, show or book: a game labeled like one that came out first is its tie-in (#587)
+const SCREEN_ITEM = /\b(film|movie|television series|tv series|animated series|anime|manga|novel|book|musical)\b/i;
+const itemYear = (desc: string) => Number(/\b(1[89]\d\d|20\d\d)\b/.exec(desc)?.[1] ?? NaN);
+
+/** The one performer or game labeled exactly `want` (not an alias); two (a band and a game, a remake) give none, nor a tie-in game */
 export function pickArtistOrGame(hits: Array<{ id: string; label?: string; description?: string }>, want: string): { id: string; description?: string } | null {
-  const named = hits.filter((h) => {
+  const exact = hits.filter((h) => normalizeTitle(h.label ?? "") === want);
+  const named = exact.filter((h) => {
     const desc = h.description ?? "";
-    return normalizeTitle(h.label ?? "") === want && (PERFORMER_ITEM.test(desc) || (GAME_ITEM.test(desc) && !SERIES_ITEM.test(desc)));
+    return PERFORMER_ITEM.test(desc) || (GAME_ITEM.test(desc) && !SERIES_ITEM.test(desc));
   });
-  return named.length === 1 ? named[0] : null;
+  if (named.length !== 1) return null;
+  const pick = named[0];
+  const desc = pick.description ?? "";
+  if (!PERFORMER_ITEM.test(desc) && GAME_ITEM.test(desc)) {
+    // A film or show by the same name, from the same year or before (or a year unknown): the request is likely its music
+    const year = itemYear(desc);
+    const screen = exact.filter((h) => h !== pick && SCREEN_ITEM.test(h.description ?? "") && !GAME_ITEM.test(h.description ?? ""));
+    if (screen.some((h) => !(itemYear(h.description ?? "") > year))) return null;
+  }
+  return pick;
 }
 
 /** Facts about the artist or the artist field's game (#255), from an item named exactly so. Never throws */

@@ -1,6 +1,6 @@
 # How it works
 
-*Current as of 2.2.0 (November 2026).*
+*Current as of 2.3.0 (November 2026).*
 
 This is for anyone changing the code. It explains how a song becomes fact
 bubbles, and why the less obvious parts are the way they are. Each of those
@@ -40,11 +40,12 @@ Now playing file ─┘ reads the file   │
 | `backend/src/source-polling.ts` | What the two web clients share: Retry-After backoff, one fetch at a time, debounce, the polling loop. |
 | `backend/src/streamelements-client.ts` | StreamElements: reads the song request player and works out what's playing. |
 | `backend/src/astro-client.ts` | StreamElements' live song request events. |
-| `backend/src/now-playing-file.ts` | A text file a now-playing app (Streamling, Nightbot or another) keeps up to date. |
+| `backend/src/now-playing-file.ts` | A text file a now-playing app (Streamling, Nightbot, What's Now Playing or another) keeps up to date. |
 | `backend/src/now-playing-folder.ts` | Where a preset's folder is: `Documents`, or the same folder in OneDrive. |
 | `backend/src/youtube-title.ts` | Reads a song and artist out of a YouTube video title. |
 | `backend/src/youtube-metadata.ts` | Reads the exact song and artist of YouTube's auto-generated "- Topic" uploads. |
-| `backend/src/fact-generator.ts` | Decides how to handle each song, talks to the AI, caches results, handles **Wrong**. |
+| `backend/src/fact-generator.ts` | Decides how to handle each song, writes the AI's prompt, caches results, handles **Wrong**. |
+| `backend/src/ai-client.ts` | The one way to the AI: a prompt in, the reply's text out, one client for each AI (built-in, Anthropic, OpenAI-compatible, Ollama). The system prompt, temperature, token limits and the built-in model's one-turn-at-a-time queue are here. |
 | `backend/src/fact-verifier.ts` | Finds the right Wikipedia article and screens the AI's captions. It only re-exports: the code is in `grounding/` and `screening/` (module map below), so callers import from one place. |
 | `backend/src/fact-limits.ts`, `curated-facts.ts` | The bubble and reference size limits; the streamer's untagged custom facts taking turns (issue #190). |
 | `backend/src/content-standard.ts` | The content standard's word lists: what no article sentence, caption or data fact may say. |
@@ -117,10 +118,13 @@ server, a song source or anything that shows or shares a fact.
 | `grounding/performer-name.ts` | A performer's name shared with a film or a book. |
 | `grounding/theme.ts` | "Some Name Theme": the article of what the theme is named for. |
 | `grounding/lookup.ts` | `fetchGrounding`: the grounding entry point. |
+| `grounding/reference.ts` | `resolveReference`: which article a song's captions are written from, and how sure it is the requested work (`findReference`, then `howSure`), with the reason it's unsure. The stream calls the two steps apart, at the moments it always has; the song list check (`scripts/check-song-list.mjs`) and the Wrong replay call `resolveReference`, so their article counts are the stream's. |
+| `screening/captions.ts` | `screenCaptions`: whether each of the AI's captions shows. Every drop between the answer and the ranking, with its reason. |
 
 New to the fact checking? Start with `screenClaims` in `screening/screen.ts`
-(what makes a caption pass) and `fetchGrounding` in `grounding/lookup.ts` (how the article is chosen),
-then `generateRest` in `fact-generator.ts`, which ties them together.
+(what makes a caption pass), then `screenCaptions` in `screening/captions.ts`
+(every other reason a caption doesn't show), `fetchGrounding` in `grounding/lookup.ts` (how an article is found)
+and `resolveReference` in `grounding/reference.ts` (which one is used, and how sure), then `generateRest` in `fact-generator.ts`, which ties them together.
 
 ### The desktop app
 
@@ -130,20 +134,20 @@ sign-ins and the built-in AI. Its design decisions are in
 
 | File | Job |
 |---|---|
-| `desktop/src/main.ts` | The app itself: window, tray, starting and restarting the server, and the requests from the window (`handle`, which checks each comes from the app's own window). A feature in its own file registers its messages through the `handle` main.ts passes in (`preparing.ts`). |
+| `desktop/src/main.ts` | The app itself: window, tray, starting and restarting the server, and the requests from the window (`handle`, which checks each comes from the app's own window). A feature in its own file registers its messages through the `handle` main.ts passes in (`preparing.ts`, `self-update.ts`, `backup-restore.ts`). |
 | `desktop/src/preload.ts` | The only functions the window can call, passed through to `main.ts`. |
-| `desktop/renderer/index.html`, `app.js`, `app.css` | The window: setup, dashboard, Your songs, settings and About. Plain JavaScript, no build step. `songs-report.js` words the Your songs screen, `a11y.js` holds the screen reader announcements and `song-source.js` which Settings fields go with each song source. |
+| `desktop/src/ipc-channels.ts` | The names of the messages between the window and `main.ts`, declared once. Types only: the sandboxed preload script can't load a local file. |
+| `desktop/renderer/index.html`, `app.js`, `app.css` | The window: setup, dashboard, Your songs, settings and About. Plain JavaScript, no build step. `songs-report.js` words the Your songs screen, `banner.js` decides which notice the dashboard banner shows, `a11y.js` holds the screen reader announcements and `song-source.js` which Settings fields go with each song source. |
 | `desktop/src/supervisor.ts` | Runs the server, checks its health, restarts it after a crash or stall, and moves its port if needed. |
 | `desktop/src/settings.ts` | Settings: loading and saving (secrets encrypted), and turning them into the server's environment. |
 | `desktop/src/signin.ts` | Sign in with StreamerSongList (OAuth with PKCE) and its token refresh. |
 | `desktop/src/sign-in-check.ts` | Asks StreamerSongList whether the sign-in still holds, to tell an outage from an expired sign-in. |
 | `desktop/src/twitch.ts` | Connect Twitch (device code), reading another channel's About, and answering the server's questions about one. |
-| `desktop/src/model.ts` | The built-in AI's two models (Standard and Larger AI) and downloading them. |
+| `desktop/src/model.ts`, `model-download.ts` | The built-in AI's two models (Standard and Larger AI) and downloading them (`model-download.ts`: in the background, trying again on its own). |
 | `desktop/src/overlay.ts` | Copying the overlay page to the folder OBS loads it from. |
 | `desktop/src/now-playing-folder.ts` | The app's copy of the preset folder rule (`presetFolder`), kept alike with the server's. |
-| `desktop/src/updater.ts`, `checks.ts` | Finding, checking and installing a new version; connection checks. |
-| `desktop/src/release-signature.ts` | Checking a release's minisign signature on `SHA256SUMS.txt` against a key built into the app. Staged: nothing calls it yet, until the real keys are in place. |
-| `desktop/src/backup.ts` | Automatic and manual backups of settings and facts. |
+| `desktop/src/updater.ts`, `self-update.ts`, `checks.ts` | Finding, checking and installing a new version (`self-update.ts` keeps where an update stands and its window messages); connection checks. |
+| `desktop/src/backup.ts`, `backup-restore.ts` | Automatic and manual backups of settings and facts (`backup-restore.ts`: Back up…, Restore… and the automatic copy, with their window messages). |
 | `desktop/src/handsfree.ts` | **Hands-free Wrong**: the global key a foot pedal or Stream Deck sends. |
 | `desktop/src/reports.ts` | The prefilled GitHub reports, with secrets removed. |
 | `desktop/src/plain-errors.ts` | Turns errors into plain words: what happened and what to do. |
@@ -462,6 +466,19 @@ sign-ins and the built-in AI. Its design decisions are in
    in 2015"). Put back where the place is clear (the number, or the word
    right after the limit, appears once in the caption); dropped when the
    caption retells that part but there is no clear place; otherwise left.
+   One function makes every drop in this step and the one before it, from
+   `copiesExample` to `restatesRequest`: `screenCaptions` in
+   `screening/captions.ts`. It returns the captions kept and each dropped one
+   with its reason. The stream runs its two steps at two moments:
+   `screenAnswer` (the checks on the whole answer) as soon as the answer is
+   in, and `screenRest` (everything else) once the song's data lookups are
+   in, so a fact another song showed meanwhile still counts as shown. The
+   self-test (`/control/selftest`), the caption corpus
+   (`caption-corpus.test.ts`) and the Wrong replay (`scripts/wrong-cases.mjs`)
+   call `screenCaptions`, which runs both, so they see every drop the stream
+   makes. The replay picks the article as the stream does (`resolveReference`),
+   so a caption from an article the stream is now unsure of passes; it still
+   screens with no facts shown before it.
    **Choose and order.** `rankFacts` decides which of the captions left, and
    of the song's data facts, are shown, and in what order: at most four (see
    [Which bubbles a song shows](#which-bubbles-a-song-shows)).
@@ -482,7 +499,9 @@ sign-ins and the built-in AI. Its design decisions are in
    common word) and the channel must show a second sign that it is a music
    channel (`aboutIsMusicChannel`): its category, the one it last streamed in,
    is Music or DJs, or its About speaks of making music. Otherwise nothing is
-   shown. A
+   shown. The category is a second request to Twitch, asked only for a
+   handle (`withCategory` in the question, said back in the answer), so a
+   plain name's About doesn't wait on it. A
    placeholder request is never looked up. Both need Twitch
    connected and **Show a line from an artist's Twitch About** checked (on by
    default). The words are the About's, cut by `factsFromAbout` as for **Fill
@@ -703,7 +722,7 @@ keeps the wording of the credit it counted (`creditText`), and a restart with
 a different one (the streamer switched AI mid-stream) credits first
 (`restoredCredit`), so each stream shows the credit that fits the AI writing
 its facts. In the desktop app these AIs are a legacy choice for those who
-already made it, leaving in 3.0, so every fact BubbleFacts shows then comes
+already made it, so a new install only shows facts
 from the AI its fact check measures (see [DESKTOP-APP.md](DESKTOP-APP.md)). The command line, which
 has no built-in AI, always shows this wording when an AI writes.
 
@@ -1134,7 +1153,9 @@ a confidence (`workMatchConfidence`, issue #255; `ABSTAIN=off` skips it), and
 an `unsure` one gets no AI captions: only the song's Wikidata or MusicBrainz
 facts, the streamer's own facts, and, when that leaves fewer than two, up to
 two Wikidata facts about the artist or the game (`artistFacts`: an item named
-exactly so, described as a performer or one video game, never a series). The
+exactly so, described as a performer or one video game, never a series, and
+never a game named like a film or show from the same year or before: a
+tie-in, issue #587). The
 log says why (`[Grounding] unsure: ...`). Unsure is:
 
 - the original of a cover (MusicBrainz's note), or MusicBrainz's link to the artist;
@@ -1152,6 +1173,17 @@ log says why (`[Grounding] unsure: ...`). Unsure is:
   named after the artist ("Some Band: Live");
 - the artist's article that never names the song, found only after dropping a
   note ("Some Singer (Tribute)", "Song (Someone's cover)").
+- a game based on a film, show or book that has the requested game's own name
+  ("Shrek (video game)" for "Fairytale" by Shrek), for a track it never names:
+  the track is likely from the film (#587);
+- a game found only after dropping a name from the artist that the article
+  never mentions ("NOSTALGIA (Wac)" finding the DS game *Nostalgia*). The note
+  is kept aside only to compare (`noteDropped`), never searched or logged
+  (#262), and version notes such as "(SNES)" or "(Piano Arrangement)" don't
+  count (#587).
+
+For these last two, the game named is likely another work, so no Wikidata
+facts about it are added either.
 
 A `sure` article is then checked against Wikipedia's own page summary
 (`summaryGate`, the REST `page/summary` endpoint page previews use, cached
@@ -1405,6 +1437,13 @@ apps that write the playing song into one text file:
   names (Windows often moves Documents into OneDrive). If none exists yet, the
   usual path is used. The app has the same rule in `desktop/src/now-playing-folder.ts`
   to show the folder actually read; keep the two alike.
+- What's Now Playing (`whatsnowplaying` preset): a free app DJs use to read
+  the track from their DJ software. Its source gives the defaults:
+  `Documents/WhatsNowPlaying/now-playing.txt` (`config.py`), UTF-8, emptied
+  when it starts, written from the `basic-plain.txt` template as
+  " Artist - Title", or " Title" alone without an artist. So the preset
+  names that file and reads `artist-title`. A streamer who changed the
+  template or the file name uses their own `NOW_PLAYING_FILE` instead.
 - Nightbot (`nightbot` preset): its docs name the folder (`Documents/Nightbot`,
   Windows and Mac) but neither the file nor the line, which is customizable,
   and its songs are YouTube videos. So the preset has no file: each check
@@ -1843,7 +1882,7 @@ list song that played is prepared sooner: its plays add to its count.
 ### Keeping generations in order
 
 - **One model, one turn at a time.** The built-in model has one chat session.
-  Songs queue for it (`askBuiltin`); each turn resets the history and runs its
+  Songs queue for it (`askBuiltin` in `ai-client.ts`); each turn resets the history and runs its
   prompt together, and stops after 90 seconds (`BUILTIN_TIMEOUT_MS`).
 - **Obsolete work is dropped.** `setCurrentSong()` aborts a running built-in
   generation for another song, and a queued turn for an old song throws
@@ -1854,6 +1893,13 @@ list song that played is prepared sooner: its plays add to its count.
   neither cached nor returned, and its caller gets fresh facts.
 - **No repeats across songs.** The last 80 facts shown (`recentFacts`) are
   kept for the session; a near-duplicate (`tooSimilar`) is dropped.
+- **No repeats on a replay (#588).** A song played again in the same stream
+  gets its facts not shown yet, then up to two about its artist or game
+  (`factsForReplay`; none when the first play left those out), else fewer
+  bubbles. The streamer's own facts and the song list's lines (play count,
+  requester) always show. What each song put on screen is kept in memory
+  (`shownThisStream` in `server.ts`, the newest 500 songs), so a restart
+  forgets it. A replay's facts all go out together, none early.
 
 ### A slow or busy computer
 
@@ -1975,13 +2021,21 @@ an integration with one product.
   by one that names the last song listed, says the song may have changed and
   carries no facts. `/health` has the notice in `songStale`, which the app
   shows on the Songs light and the banner (both read out by screen readers).
+  Without OBS connected the banner asks for OBS, unless facts are shared
+  with another app: sharing runs without OBS, so the stale notice comes
+  first then (`banner.js`).
   The next song change starts over, with nothing to click, and the notice
   names no time. Time paused doesn't count (a streamer may line a song up,
   pause and talk before playing it), and Resume on a stale song takes it as
   playing again: it starts like a new song, timed from then. A restart (a
   settings save, the watchdog) keeps the song's clock: `session.json` holds
-  when it came on (`onSince`), unless that is more than 20 minutes past its
-  time, which reads as a new play. A long medley loses only what comes after the limit: by
+  the time played (`playedMs`) and whether bubbles were paused
+  (`playedPaused`), never a time of day. Saved paused, the clock stands
+  where it stood, so neither the pause nor the time the server was down
+  counts, and Resume does what it does without a restart. Saved playing,
+  the song played on since the save, unless that is more than 20 minutes
+  past its time, which reads as a new play. A session from before
+  2.3.0-beta.2 (`onSince`) starts the clock afresh. A long medley loses only what comes after the limit: by
   then its bubbles have shown.
 - **Short-lived, and sent again every minute.** Each snapshot lasts 150
   seconds, and the current one is sent again every 60, for up to an hour
@@ -2057,13 +2111,20 @@ interface: a change that breaks one waits for 3.0 (SemVer).
   a few times, then the defaults stand in for this run and nothing is saved
   over it, so the sign-in survives.
 - **Facts files:** `song-facts.json`, `wrong-facts.json`, and the custom
-  facts in settings.
+  facts (`own-facts.json`; before 2.4, the `myFacts` and `myOriginals` lines
+  in `settings.json`, which a newer version moves over when it starts, see
+  "Files in the data folder").
 - **Backups:** `formatVersion` 1; a newer format is refused with a plain
   message, never half-read.
 - **The OBS source:** the overlay file's path in the data folder and the
   server's address and port, so a scene set up once keeps working.
 - **The update path:** any 2.x, beta or release candidate updates straight to
   the newest 2.x in the app.
+
+Not kept yet: the text **Share song facts with other apps** sends (see
+[Sharing song facts with other apps](#sharing-song-facts-with-other-apps)) has
+no format version, so it may change between 2.x releases. Giving it a version
+and this promise is a later decision.
 
 Such a change is announced in the release notes of at least one earlier 2.x
 release first. For releases:
@@ -2111,12 +2172,80 @@ server and one for the app), so a crash mid-write leaves the old file whole,
 never half of one.
 
 The app's own files sit beside them: `settings.json` (and
-`settings.json.unreadable`, see above), `models/`, `overlay/`, `facts/` (the
-streamer's custom facts, as a pack), `logs/`, `backups/` (automatic copies of
+`settings.json.unreadable`, see above), `own-facts.json` (below), `models/`,
+`overlay/`, `facts/` (the streamer's custom facts, as a pack the server reads,
+written again from `own-facts.json` at every start), `logs/`, `backups/` (automatic copies of
 the settings, facts, Wrong marks and Wrong log, never sign-ins, keys or which
 AI writes the facts), `updates/` (a downloaded update) and a copy of
 `THIRD-PARTY-NOTICES.md`. **Remove my
 BubbleFacts data** deletes all of them.
+
+#### The streamer's own facts (`own-facts.json`)
+
+The two boxes under Custom facts (**Your own facts** and **About your own
+compositions**) are stored as records in `own-facts.json` (`own-facts.ts`,
+issue #193), apart from `settings.json`, so facts and secrets never share a
+file. The boxes stay the way to edit them: their lines (`[Tag] text`) go in,
+records are stored, and the same lines come back out. Features that read or
+rewrite facts in bulk (a color per kind, expiry dates, finding duplicates)
+are built on these records; none is yet, and none goes live before a
+usability check and a GUI check with real streamers.
+
+- **A record:** `id` (`fct_` and 26 random letters and digits, never built
+  from the text, so an edit keeps it), `text`, `kind` (`yours` or `joke`),
+  `scope` (`all`, `originals`, a `tag`, or a `song` with title and artist),
+  an optional `expires` date (stored, not acted on yet), and `created` and
+  `modified` times. A field or scope this version doesn't know is kept as it
+  is when it saves, and a record the boxes can't show stays in the file.
+- **The line as typed:** the box and the server's pack get exactly the lines
+  they did before the store (each line trimmed, blank lines dropped), byte
+  for byte. A record's `text` is normalized (NFC, straight quotes, control
+  characters out, one space between words) for later features to compare
+  and sort by; when the typed line differs from `[tag] text` rebuilt from
+  it, the record also keeps `asTyped`, and that is what the box and the
+  stream show.
+- **Saving:** a line that matches a stored one keeps its record; a changed
+  line in the same place keeps its id with a new `modified`; any other line
+  is a new record. The file is written only when something changed,
+  atomically.
+- **Limits:** 300 characters a fact (a `[Song]` tag doesn't count), refused
+  where it's typed, never trimmed; 500 lines a box. A longer fact saved
+  before the limit is kept whole.
+- **Moving the lines in:** at start, lines found in `settings.json` (saved by
+  2.3 or earlier, or by such a version after going back) are brought in: a
+  new backup in `own-facts-backups/` first (what the store held and the
+  lines brought in, no secrets; never written over, the newest 10 kept),
+  then `own-facts.json`, then `settings.json` without them. With no store
+  yet, all of them; with one, each line whose normalized text isn't stored
+  yet is added after the stored ones, so a stored fact is never replaced or
+  removed by it. Lines past a full box (500) stay in `settings.json` and are
+  added once there's room. Run again, it changes nothing. A version from
+  before the move shows empty boxes; lines it saves are added on the next
+  start (the empty boxes it saves add nothing).
+- **Can't be read or written:** `settings.json` drops the lines only once
+  `own-facts.json` holds them. A save that can't write the file keeps the
+  boxes in `settings.json` and says so where Save (or Restore) reports. When
+  the boxes were whole (the file was read at start, or a backup was
+  restored), they're kept with `ownFactsFallback`, a SHA-256 of exactly
+  those lines, and the next start puts them in place of the stored ones, so
+  a removal or an edit sticks. An older version keeps that key (it keeps
+  keys it doesn't know) but changes the lines when it edits them, so the
+  mark no longer matches and its lines are added instead. So a removal made
+  while the file was locked, followed by going back a version and editing
+  the facts there, comes back on the next start: accepted, since nothing is
+  lost. A file locked at
+  start is retried a few times; then the boxes show only what
+  `settings.json` has, and lines saved then are added, never put in place of
+  the stored ones, and the message says a removal has to wait. A backup
+  taken then (the automatic one at start, or **Back up…**) leaves the
+  custom facts out (`facts: "unread"` in `makeBackup`), and restoring a
+  backup without them leaves the stored facts as they are; any other
+  restore replaces the boxes whole and drops lines waiting past a full box.
+  A failure
+  while moving the lines in at start is logged and the app starts on
+  `settings.json`'s lines. A file that reads but isn't a store is renamed to
+  `own-facts.json.unreadable`, and the boxes show what `settings.json` has,
+  if anything; the backups hold the lines too.
 
 ### Licenses of the sources
 
@@ -2171,6 +2300,28 @@ BubbleFacts data** deletes all of them.
   than tall (dropped onto a landscape canvas, or a new Browser source left at
   800x600), it says how to fix the size instead of drawing bubbles off the
   phone's screen.
+- **The canvas size is the streamer's, not guessed from the source** (issue
+  #544). Text and bubbles scale with the source's height (landscape) or width
+  (vertical), and the spots are percentages, so any canvas of the usual shape
+  works. Another shape breaks the sums: the rightmost left spot (66%) plus the
+  widest bubble (51.85% of the height) is 95% of a 16:9 width but 105% of a
+  4:3 one. So the streamer types their canvas size (`CANVAS_SIZE`,
+  `VERTICAL_CANVAS_SIZE`), it goes to the overlay with the look, and on a
+  landscape canvas narrower than 16:9 the page sets `data-fit="width"`:
+  `--fit-unit` becomes 9/16 of 1% of the width, so every size is what it
+  would be on a 16:9 canvas of that width. A vertical canvas wider than 9:16
+  sets `data-fit="height"` the same way. It isn't read from the source's own
+  shape, for the reason above: OBS shares one source between canvases, and a
+  streamer may squeeze it on purpose. Without a size, or at 16:9 and 9:16,
+  nothing changes.
+- **A left spot never runs a big bubble off the right edge** (issue #556).
+  The spots' `left` <= 66% limit was set for Standard: 66% plus the widest
+  Standard bubble (560px on 1920x1080) ends at 95%. Bubble size scales the
+  widest bubble (840px at Larger) but not the spot, so a long fact ran to the
+  edge and was cut off. On the landscape overlay a left spot is drawn as
+  `min(spot, calc(100% - 3% - var(--bubble-max-width)))`: the bubble at its
+  widest ends 3% from the right edge, the margin the right-hand spots use.
+  At Standard the 66% spot doesn't move. The vertical overlay is unchanged.
 - **Styles are custom properties, switched live** (issue #177). The look
   (colors, font, corners, the Now Playing bubble's) is a set of `--bf-*`
   properties in `obs-overlay.css`: Classic's on `:where(:root)`, each other

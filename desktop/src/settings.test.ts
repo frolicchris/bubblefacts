@@ -19,7 +19,7 @@ jest.mock("electron", () => ({
 }));
 
 import { checkStyleLook, readStyleFile } from "./style-file";
-import { customFactsProblem, EDITABLE, ENUM_KEYS, shareUrlProblem, DEFAULTS, Settings, fromWindow, loadSettings, secretsUnprotected, secretsWaiting, unlockSecrets, sanitize, saveSettings, secretsOf, songSourceReady, styleEnv, topicList, toServerEnv, writeMyPack, serverSettingsSignature, VERTICAL_BUBBLE_SCALE } from "./settings";
+import { canvasProblem, customFactsProblem, factsAreWhole, factsSaveProblem, EDITABLE, ENUM_KEYS, shareUrlProblem, DEFAULTS, Settings, fromWindow, loadSettings, secretsUnprotected, secretsWaiting, unlockSecrets, sanitize, saveSettings, secretsOf, songSourceReady, styleEnv, topicList, toServerEnv, writeMyPack, serverSettingsSignature, styleFileName, styleFileOf, VERTICAL_BUBBLE_SCALE, MAX_CANVAS_RATIO, MAX_CANVAS_SIDE, MIN_CANVAS_SIDE } from "./settings";
 
 const file = path.join(dir, "settings.json");
 const paths = { modelsDir: "/models", logDir: "/logs", topicsDir: "/facts", clientId: "client-1" };
@@ -122,10 +122,11 @@ describe("loadSettings", () => {
 
   it("loads a file with or without the retired instrument setting, and never sends it to the server", () => {
     fs.writeFileSync(file, JSON.stringify({ setupComplete: true, channel: "jane", displayName: "Jane Composer" }));
-    expect(loadSettings()).toMatchObject({ setupComplete: true, channel: "jane", displayName: "Jane Composer", instrument: "" });
+    expect(loadSettings()).toMatchObject({ setupComplete: true, channel: "jane", displayName: "Jane Composer" });
     fs.writeFileSync(file, JSON.stringify({ setupComplete: true, channel: "jane", instrument: "kazoo" }));
     const s = loadSettings();
     expect(s).toMatchObject({ setupComplete: true, channel: "jane" });
+    expect(s).not.toHaveProperty("instrument");
     expect(toServerEnv(s, paths)).not.toHaveProperty("INSTRUMENT");
   });
 
@@ -138,7 +139,7 @@ describe("loadSettings", () => {
     saveSettings(s);
     const saved = JSON.parse(fs.readFileSync(file, "utf8"));
     expect(saved).not.toHaveProperty("topics");
-    expect(saved.myFacts).toEqual(["I've played since I was six."]);
+    expect(loadSettings().myFacts).toEqual(["I've played since I was six."]);
   });
 
   it("never takes example packs from the window", () => {
@@ -428,8 +429,16 @@ describe("Now playing file", () => {
     expect(sig({ ...other, nowPlayingFormat: "artist-title" })).not.toBe(sig(other));
   });
 
-  it("is ready with Streamling or Nightbot, or once a file is chosen", () => {
+  it("starts the server on What's Now Playing's file, read as Artist - Title, with nothing typed", () => {
+    const env = toServerEnv({ ...streamling, nowPlayingPreset: "whatsnowplaying", nowPlayingFile: "/left/over.txt", nowPlayingFormat: "title" }, paths);
+    expect(env).toMatchObject({ SONG_SOURCE: "nowplaying", NOW_PLAYING_PRESET: "whatsnowplaying", NOW_PLAYING_FORMAT: "artist-title" });
+    expect(env.NOW_PLAYING_FILE).toBeUndefined();
+    expect(sanitize({ ...DEFAULTS, nowPlayingPreset: "whatsnowplaying" }).nowPlayingPreset).toBe("whatsnowplaying");
+  });
+
+  it("is ready with Streamling, Nightbot or What's Now Playing, or once a file is chosen", () => {
     expect(songSourceReady(streamling)).toBe(true);
+    expect(songSourceReady({ ...streamling, nowPlayingPreset: "whatsnowplaying" })).toBe(true);
     expect(songSourceReady({ ...streamling, nowPlayingPreset: "nightbot" })).toBe(true);
     expect(songSourceReady({ ...other, nowPlayingFile: "" })).toBe(false);
     expect(songSourceReady(other)).toBe(true);
@@ -526,9 +535,218 @@ describe("the musician's own facts", () => {
   it("saves settings.json for the musician only, replacing it whole", () => {
     saveSettings({ ...DEFAULTS, myFacts: ["One."] });
     saveSettings({ ...DEFAULTS, myFacts: ["Two."] });
-    expect(JSON.parse(fs.readFileSync(file, "utf8")).myFacts).toEqual(["Two."]);
+    expect(loadSettings().myFacts).toEqual(["Two."]);
     if (process.platform !== "win32") expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     expect(fs.readdirSync(dir).filter((f) => f.endsWith(".tmp"))).toEqual([]);
+  });
+});
+
+describe("the musician's facts in their own file (issue #193)", () => {
+  const store = path.join(dir, "own-facts.json");
+  const mine = { myFacts: ["I play by ear.", "[Harbor Lights] I wrote it on a ferry."], myOriginals: ["Every song here is mine."] };
+
+  it("moves the lines from an older settings.json into own-facts.json, backup first, and the boxes show the same", () => {
+    fs.writeFileSync(file, JSON.stringify({ setupComplete: true, channel: "jane", token: "plain:secret-token", ...mine }));
+    const s = loadSettings();
+    expect(s).toMatchObject({ ...mine, channel: "jane", token: "secret-token" });
+    const disk = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(disk).not.toHaveProperty("myFacts");
+    expect(disk).not.toHaveProperty("myOriginals");
+    expect(disk).toMatchObject({ setupComplete: true, channel: "jane", token: "plain:secret-token" });
+    const facts = fs.readFileSync(store, "utf8");
+    expect(facts).toContain("I wrote it on a ferry.");
+    expect(facts).not.toContain("secret-token");
+    const backups = path.join(dir, "own-facts-backups");
+    const backup = JSON.parse(fs.readFileSync(path.join(backups, fs.readdirSync(backups)[0]), "utf8"));
+    expect(backup).toMatchObject({ fromSettings: mine, store: null });
+    expect(JSON.stringify(backup)).not.toContain("secret-token");
+  });
+
+  it("changes nothing when it starts again", () => {
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", ...mine }));
+    const first = loadSettings();
+    const after = [fs.readFileSync(store, "utf8"), fs.readFileSync(file, "utf8")];
+    expect(loadSettings()).toEqual(first);
+    expect([fs.readFileSync(store, "utf8"), fs.readFileSync(file, "utf8")]).toEqual(after);
+  });
+
+  it("saves facts to own-facts.json, never to settings.json, and keeps a fact's id while it's unchanged", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("myFacts");
+    const before = JSON.parse(fs.readFileSync(store, "utf8")).facts;
+    saveSettings({ ...DEFAULTS, ...mine, myFacts: [...mine.myFacts, "A new one."] });
+    const after = JSON.parse(fs.readFileSync(store, "utf8")).facts;
+    expect(after.slice(0, 2)).toEqual(before.slice(0, 2));
+    expect(loadSettings().myFacts).toEqual([...mine.myFacts, "A new one."]);
+  });
+
+  it("takes in lines an older version saved after the move, and ignores the empty lists it writes", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    // Back a version: it saves settings.json with the boxes it saw (empty), or with an edit
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: [], myOriginals: [] }));
+    expect(loadSettings()).toMatchObject(mine);
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["Typed in the older version."], myOriginals: [] }));
+    expect(loadSettings()).toMatchObject({ myFacts: [...mine.myFacts, "Typed in the older version."], myOriginals: mine.myOriginals });
+  });
+
+  it("still has the facts when settings.json is unreadable", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    fs.writeFileSync(file, "{not json");
+    expect(loadSettings()).toMatchObject(mine);
+  });
+
+  // A file that can't be read: a folder in its place gives the same error a lock does, after the retries
+  const lock = () => {
+    const kept = fs.readFileSync(store, "utf8");
+    fs.rmSync(store);
+    fs.mkdirSync(store);
+    return () => {
+      fs.rmSync(store, { recursive: true });
+      fs.writeFileSync(store, kept);
+    };
+  };
+  const many = Array.from({ length: 13 }, (_, i) => `Stored fact ${i + 1}.`);
+
+  it("going forward after an older version adds its new lines to the stored ones, never replacing them", () => {
+    saveSettings({ ...DEFAULTS, myFacts: many, myOriginals: mine.myOriginals });
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["Stored fact 2.", "New from the older version."], myOriginals: [] }));
+    expect(loadSettings()).toMatchObject({ myFacts: [...many, "New from the older version."], myOriginals: mine.myOriginals });
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["Another one."] }));
+    expect(loadSettings().myFacts).toEqual([...many, "New from the older version.", "Another one."]);
+    // Each bring-in has its own backup: the first is never written over
+    expect(fs.readdirSync(path.join(dir, "own-facts-backups"))).toHaveLength(2);
+  });
+
+  it("keeps the lines in settings.json while own-facts.json can't be read, so the next start still has them", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    const unlock = lock();
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["Added in the older version."] }));
+    const s = loadSettings();
+    expect(s.myFacts).toEqual(["Added in the older version."]);
+    saveSettings({ ...s, displayName: "Changed" });
+    expect(JSON.parse(fs.readFileSync(file, "utf8")).myFacts).toEqual(["Added in the older version."]);
+    unlock();
+    expect(loadSettings()).toMatchObject({ myFacts: [...mine.myFacts, "Added in the older version."], myOriginals: mine.myOriginals, displayName: "Changed" });
+  });
+
+  it("says so when the facts can't be saved to their file, and keeps the edit in settings.json until they can", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    const s = loadSettings();
+    expect(factsSaveProblem()).toBeNull();
+    const unlock = lock();
+    saveSettings({ ...s, myFacts: [...s.myFacts, "Edited while it was locked."] });
+    expect(factsSaveProblem()).toMatch(/couldn't save your own facts/i);
+    unlock();
+    expect(loadSettings().myFacts).toEqual([...mine.myFacts, "Edited while it was locked."]);
+    saveSettings(loadSettings());
+    expect(factsSaveProblem()).toBeNull();
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("myFacts");
+  });
+
+  it("keeps in settings.json the older version's lines that don't fit in a full box, until there's room", () => {
+    const full = Array.from({ length: 495 }, (_, i) => `Stored fact ${i + 1}.`);
+    const typed = Array.from({ length: 10 }, (_, i) => `Typed in the older version ${i + 1}.`);
+    saveSettings({ ...DEFAULTS, myFacts: full });
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: typed }));
+    const s = loadSettings();
+    expect(s.myFacts).toEqual([...full, ...typed.slice(0, 5)]);
+    expect(JSON.parse(fs.readFileSync(file, "utf8")).myFacts).toEqual(typed.slice(5));
+    saveSettings({ ...s, myFacts: s.myFacts.slice(10) });
+    expect(loadSettings().myFacts).toEqual([...full.slice(10), ...typed]);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("myFacts");
+  });
+
+  it("doesn't add an older version's line again when it differs from a stored one only in spaces or quotes", () => {
+    saveSettings({ ...DEFAULTS, myFacts: ["It's in \"two\" parts."] });
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["It’s in  “two” parts."] }));
+    expect(loadSettings().myFacts).toEqual(["It's in \"two\" parts."]);
+  });
+
+  it("keeps a delete or an edit made while own-facts.json was locked: the lines BubbleFacts kept replace the stored ones", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    const s = loadSettings();
+    const unlock = lock();
+    saveSettings({ ...s, myFacts: ["I play by ear, mostly."] });
+    expect(factsSaveProblem()).toMatch(/couldn't save your own facts/i);
+    unlock();
+    expect(loadSettings()).toMatchObject({ myFacts: ["I play by ear, mostly."], myOriginals: mine.myOriginals });
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("myFacts");
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("ownFactsFallback");
+  });
+
+  it("adds, not replaces, when an older version changed those kept lines, or when the box couldn't show the stored facts", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    let unlock = lock();
+    saveSettings({ ...loadSettings(), myFacts: ["Kept while locked."] });
+    unlock();
+    // An older version edited the kept lines: it keeps unknown keys, so the mark is there but no longer matches
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify({ ...saved, myFacts: ["Kept while locked.", "Older version."] }));
+    expect(loadSettings().myFacts).toEqual([...mine.myFacts, "Kept while locked.", "Older version."]);
+    // Locked from the start: the box shows none of the stored facts, so a save there must not remove them
+    unlock = lock();
+    const blind = loadSettings();
+    expect(blind.myFacts).toEqual([]);
+    saveSettings({ ...blind, myFacts: ["Added while locked."] });
+    unlock();
+    expect(loadSettings().myFacts).toEqual([...mine.myFacts, "Kept while locked.", "Older version.", "Added while locked."]);
+  });
+
+  it("a restored list replaces the stored one, even when own-facts.json can't be written", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    const unlock = lock();
+    const blind = loadSettings();
+    factsAreWhole();
+    saveSettings({ ...blind, myFacts: ["From the backup."], myOriginals: [] });
+    expect(factsSaveProblem()).not.toBeNull();
+    unlock();
+    expect(loadSettings()).toMatchObject({ myFacts: ["From the backup."], myOriginals: [] });
+  });
+
+  it("a restore leaves behind the lines that waited past a full box", () => {
+    saveSettings({ ...DEFAULTS, myFacts: Array.from({ length: 500 }, (_, i) => `Stored fact ${i + 1}.`) });
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", myFacts: ["Waiting for room."] }));
+    const s = loadSettings();
+    expect(JSON.parse(fs.readFileSync(file, "utf8")).myFacts).toEqual(["Waiting for room."]);
+    factsAreWhole();
+    saveSettings({ ...s, myFacts: ["From the backup."], myOriginals: [] });
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).not.toHaveProperty("myFacts");
+    expect(loadSettings().myFacts).toEqual(["From the backup."]);
+  });
+
+  it("starts normally when the facts can't be moved, using the lines in settings.json", () => {
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", ...mine }));
+    fs.writeFileSync(path.join(dir, "own-facts-backups"), "not a folder");
+    expect(() => loadSettings()).not.toThrow();
+    expect(loadSettings()).toMatchObject({ ...mine, channel: "jane" });
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toMatchObject(mine);
+  });
+
+  it("shows the lines settings.json has when own-facts.json is broken", () => {
+    saveSettings({ ...DEFAULTS, ...mine });
+    fs.writeFileSync(store, "{not json");
+    fs.writeFileSync(file, JSON.stringify({ channel: "jane", ...mine }));
+    expect(loadSettings()).toMatchObject(mine);
+  });
+
+  it("puts in the box and the server's pack exactly what 2.3 did, for any line", () => {
+    // 2.3's rule (sanitize): each line trimmed, blanks dropped, the first 500
+    const asBefore = (list: string[]) => list.map((l) => l.trim()).filter(Boolean).slice(0, 500);
+    const varied = [
+      "[Harbor Lights]no space after the tag", "[ Spaced Tag ]  two spaces", "a  double  space", "tab\there", "  padded  ", "",
+      "100 km and 10 h", "全角　スペース", "“curly” ‘quotes’", "emoji 🎸 👩‍🎤",
+      "Café not composed", "[OnlyTag]", "[ ] empty tag", "dup", "dup", "x".repeat(320), "bell\u0007inside",
+    ];
+    const s = sanitize({ ...DEFAULTS, myFacts: varied, myOriginals: varied });
+    expect(s.myFacts).toEqual(asBefore(varied));
+    expect(s.myOriginals).toEqual(asBefore(varied));
+    saveSettings(s);
+    const back = loadSettings();
+    expect(back.myFacts).toEqual(asBefore(varied));
+    expect(back.myOriginals).toEqual(asBefore(varied));
+    const packDir = path.join(dir, "facts");
+    writeMyPack(back, packDir);
+    expect(JSON.parse(fs.readFileSync(path.join(packDir, "my-facts.json"), "utf8"))).toMatchObject({ curatedFacts: asBefore(varied), originalsFacts: asBefore(varied) });
   });
 });
 
@@ -577,7 +795,7 @@ describe("an imported look (issue #402)", () => {
 describe("bubble Styles and your own colors (issue #177)", () => {
   it("starts on the classic dark blue, with its own colors ready for the pickers", () => {
     expect(DEFAULTS).toMatchObject({ bubbleStyle: "classic", customColors: false, accentColor: "#5b6ee1", backgroundColor: "#0a0a3c" });
-    expect(styleEnv(DEFAULTS)).toEqual({ BUBBLE_STYLE: "classic", BUBBLE_ICON: "style", BUBBLE_ACCENT: "", BUBBLE_BACKGROUND: "", BUBBLE_SCALE: "1", BUBBLE_VERTICAL_SCALE: "1", BUBBLE_STYLE_FILE: "" });
+    expect(styleEnv(DEFAULTS)).toEqual({ BUBBLE_STYLE: "classic", BUBBLE_ICON: "style", BUBBLE_ACCENT: "", BUBBLE_BACKGROUND: "", BUBBLE_SCALE: "1", BUBBLE_VERTICAL_SCALE: "1", CANVAS_SIZE: "1920x1080", VERTICAL_CANVAS_SIZE: "1080x1920", BUBBLE_STYLE_FILE: "" });
   });
 
   it("sends a new bubble size to the running server, never restarting it", () => {
@@ -745,6 +963,126 @@ describe("how long a song may stay on the list before it's taken as over (#451)"
   it("goes back to 10 for a bad value, never to an end of the range", () => {
     for (const bad of [0, 4, 61, 600, -10, NaN, Infinity, "ten" as unknown as number, undefined as unknown as number]) {
       expect(sanitize({ ...DEFAULTS, staleMinutes: bad }).staleMinutes).toBe(10);
+    }
+  });
+});
+
+describe("Save my Style as a file", () => {
+  const personal = {
+    channel: "made_up_channel", seChannel: "made_up_se", token: "tok-secret-123", refreshToken: "ref-secret-456", seJwt: "jwt-secret-789", groqKey: "gsk-secret", anthropicKey: "sk-ant-secret",
+    shareKey: "share-secret", shareUrl: "https://example.test/facts", nowPlayingFile: "/Users/made-up-person/Music/now-playing.txt", myFacts: ["Made-Up Song | A private fact"], twitchLogin: "made_up_twitch",
+  };
+  const mine = sanitize({ ...DEFAULTS, ...personal, bubbleStyle: "retro", bubbleIcon: "moon", customColors: true, accentColor: "#ff8800", backgroundColor: "#101030" } as Settings);
+
+  it("holds the look and nothing personal: no channel, account, key, path or other setting", () => {
+    const saved = styleFileOf(mine, "Night Set", "", "2.3.0");
+    if (!saved.ok) throw new Error(saved.reason);
+    const file = JSON.parse(saved.text);
+    expect(Object.keys(file)).toEqual(["bubblefacts", "format", "name", "madeFor", "values"]);
+    expect(Object.keys(file.values).every((key) => key.startsWith("--bf-"))).toBe(true);
+    for (const value of [...Object.values(personal).flat(), os.homedir(), os.userInfo().username, os.hostname()]) expect(saved.text).not.toContain(String(value));
+    expect(saved.text).not.toMatch(/https?:|[\\/]Users[\\/]|@/);
+    // The same file whoever saves it
+    expect(styleFileOf({ ...DEFAULTS, bubbleStyle: "retro", bubbleIcon: "moon", customColors: true, accentColor: "#ff8800", backgroundColor: "#101030" }, "Night Set", "", "2.3.0")).toEqual(saved);
+  });
+
+  it("round trip: the saved file imports, and shows the colors, font, corners and icon that were on stream", () => {
+    const saved = styleFileOf(mine, "Night Set", "A Made-Up Maker", "2.3.0");
+    if (!saved.ok) throw new Error(saved.reason);
+    const read = readStyleFile(saved.text, "2.3.0");
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.look).toMatchObject({ name: "Night Set", author: "A Made-Up Maker", madeFor: "2.3.0" });
+    expect(read.look.values).toMatchObject({ "--bf-bg-1": "#101030", "--bf-accent": "#ff8800", "--bf-text": "#ffffff", "--bf-radius": "0px", "--bf-icon": "☾" });
+    expect(read.look.values["--bf-font"]).toContain("monospace");
+    // Used, then saved again: the same values
+    const using = sanitize({ ...DEFAULTS, styleLook: read.look });
+    const again = styleFileOf(using, "Night Set", "A Made-Up Maker", "2.3.0");
+    expect(again.ok && again.look).toEqual(read.look);
+  });
+
+  it("leaves own colors out when Use my own colors is off", () => {
+    const saved = styleFileOf({ ...mine, customColors: false }, "x", "", "2.3.0");
+    expect(saved.ok && saved.look.values["--bf-bg-1"]).toBe("rgba(0, 0, 0, 0.94)");
+  });
+
+  it("saves an imported look as it is shown: its own values, not the Style under it, with the Icon setting on top", () => {
+    const look = { name: "Sunset Set", author: "A Made-Up Maker", madeFor: "2.3.0", values: { "--bf-bg-1": "#2a0a3c", "--bf-bg-2": "#2a0a3c", "--bf-text": "#ffffff", "--bf-icon": "♪" } };
+    const asIs = styleFileOf(sanitize({ ...mine, bubbleIcon: "style", styleLook: look }), "Sunset Set", "", "2.3.0");
+    if (!asIs.ok) throw new Error(asIs.reason);
+    expect(asIs.look.values).toEqual(look.values);
+    // The maker's name isn't carried along unless the streamer adds one
+    expect(asIs.look.author).toBe("");
+    const withIcon = styleFileOf(sanitize({ ...mine, bubbleIcon: "diamond", styleLook: look }), "Sunset Set", "", "2.3.0");
+    expect(withIcon.ok && withIcon.look.values).toEqual({ ...look.values, "--bf-icon": "◆" });
+    const rotating = styleFileOf(sanitize({ ...mine, bubbleIcon: "notes", styleLook: look }), "Sunset Set", "", "2.3.0");
+    expect(rotating.ok && rotating.look.values).not.toHaveProperty("--bf-icon");
+  });
+
+  it("names the file from the look's name, in plain characters", () => {
+    expect(styleFileName("Night Set!")).toBe("night-set.json");
+    expect(styleFileName("../../etc/passwd")).toBe("etc-passwd.json");
+    expect(styleFileName("夜")).toBe("my-style.json");
+  });
+});
+
+describe("canvas size (issue #544)", () => {
+  it("starts at the usual sizes, so nothing changes for anyone who never sets it", () => {
+    expect(DEFAULTS).toMatchObject({ canvasWidth: 1920, canvasHeight: 1080, verticalCanvasWidth: 1080, verticalCanvasHeight: 1920 });
+    expect(styleEnv(DEFAULTS)).toMatchObject({ CANVAS_SIZE: "1920x1080", VERTICAL_CANVAS_SIZE: "1080x1920" });
+    expect(EDITABLE).toEqual(expect.arrayContaining(["canvasWidth", "canvasHeight", "verticalCanvasWidth", "verticalCanvasHeight"]));
+  });
+
+  it("takes a typed size from the window and hands it to the server live, never restarting it", () => {
+    expect(fromWindow({ canvasWidth: 1440, canvasHeight: 1080, verticalCanvasHeight: "1350" })).toEqual({ canvasWidth: 1440, canvasHeight: 1080 });
+    const square = { ...DEFAULTS, canvasWidth: 1080, canvasHeight: 1080, verticalCanvasHeight: 1350 };
+    expect(styleEnv(square)).toMatchObject({ CANVAS_SIZE: "1080x1080", VERTICAL_CANVAS_SIZE: "1080x1350" });
+    expect(toServerEnv(square, { modelsDir: "m", logDir: "l", topicsDir: "t", clientId: "" })).toMatchObject({ CANVAS_SIZE: "1080x1080" });
+    const env = (s: typeof DEFAULTS) => ({ AI_PROVIDER: "none", ...styleEnv(s) });
+    expect(serverSettingsSignature(env(square), square)).toBe(serverSettingsSignature(env(DEFAULTS), DEFAULTS));
+  });
+
+  it("refuses a size it can't use, in plain words, rather than changing it", () => {
+    const problem = (changes: Partial<Settings>) => canvasProblem(changes, DEFAULTS);
+    expect(problem({ canvasWidth: 1440, canvasHeight: 1080 })).toBeNull();
+    expect(problem({ canvasWidth: 2560 })).toBeNull();
+    expect(problem({ verticalCanvasWidth: 1080, verticalCanvasHeight: 1350 })).toBeNull();
+    expect(problem({ canvasWidth: 1920.5 })).toBe("Bubbles, canvas size: type whole numbers of pixels, like 1920 and 1080.");
+    // An emptied box arrives as 0
+    expect(problem({ canvasHeight: 0 })).toBe("Bubbles, canvas size: the width and height must each be from 480 to 7680.");
+    expect(problem({ canvasWidth: 15360 })).toMatch(/from 480 to 7680/);
+    expect(problem({ canvasWidth: 1080, canvasHeight: 1920 })).toMatch(/at least as wide as tall\. For a tall canvas, use the vertical overlay/);
+    expect(problem({ verticalCanvasWidth: 1920, verticalCanvasHeight: 1080 })).toMatch(/^Vertical stream, canvas size: the vertical overlay is for a canvas taller than wide/);
+    expect(problem({ verticalCanvasWidth: 1080, verticalCanvasHeight: 1080 })).toMatch(/taller than wide/);
+    expect(problem({ canvasWidth: 7680, canvasHeight: 1080 })).toBe("Bubbles, canvas size: the long side can be at most 4 times the short one.");
+    // A side not sent is checked with the saved other side
+    expect(canvasProblem({ canvasHeight: 1200 }, { ...DEFAULTS, canvasWidth: 1000 })).toMatch(/at least as wide as tall/);
+    // Other settings aren't held up by a canvas the window didn't send
+    expect(canvasProblem({ factsPerSong: 3 }, { ...DEFAULTS, canvasWidth: 1 })).toBeNull();
+  });
+
+  it("puts a hand-edited size it can't use back to the usual one, both sides together", () => {
+    expect(sanitize({ ...DEFAULTS, canvasWidth: 1080, canvasHeight: 1920 })).toMatchObject({ canvasWidth: 1920, canvasHeight: 1080 });
+    expect(sanitize({ ...DEFAULTS, verticalCanvasWidth: 1080, verticalCanvasHeight: 99999 })).toMatchObject({ verticalCanvasWidth: 1080, verticalCanvasHeight: 1920 });
+    expect(sanitize({ ...DEFAULTS, canvasWidth: NaN })).toMatchObject({ canvasWidth: 1920, canvasHeight: 1080 });
+    expect(sanitize({ ...DEFAULTS, canvasWidth: 1440, canvasHeight: 1080 })).toMatchObject({ canvasWidth: 1440, canvasHeight: 1080 });
+  });
+
+  it("uses the same rules as the server, so a size Settings saves is never ignored there", () => {
+    const serverRules = jest.requireActual("../../backend/src/bubble-style") as {
+      MIN_CANVAS_SIDE: number;
+      MAX_CANVAS_SIDE: number;
+      MAX_CANVAS_RATIO: number;
+      canvasFrom: (value: unknown, layout: { vertical: boolean }) => unknown;
+    };
+    expect([MIN_CANVAS_SIDE, MAX_CANVAS_SIDE, MAX_CANVAS_RATIO]).toEqual([serverRules.MIN_CANVAS_SIDE, serverRules.MAX_CANVAS_SIDE, serverRules.MAX_CANVAS_RATIO]);
+    const sizes = [[1920, 1080], [1440, 1080], [1080, 1080], [1080, 1920], [1080, 1350], [479, 480], [480, 480], [7680, 1920], [7681, 2000], [1921, 480], [1920, 480], [1000.5, 800]];
+    for (const vertical of [false, true]) {
+      for (const [width, height] of sizes) {
+        const keys = vertical ? { verticalCanvasWidth: width, verticalCanvasHeight: height } : { canvasWidth: width, canvasHeight: height };
+        const app = canvasProblem(keys, DEFAULTS) === null;
+        const server = serverRules.canvasFrom({ width, height }, { vertical }) !== null;
+        expect([vertical, width, height, app]).toEqual([vertical, width, height, server]);
+      }
     }
   });
 });

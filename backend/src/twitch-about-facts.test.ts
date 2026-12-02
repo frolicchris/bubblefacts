@@ -34,10 +34,11 @@ jest.mock("./musicbrainz", () => ({
   statesAlbum: actual("./musicbrainz", "statesAlbum"),
   withoutYear: actual("./musicbrainz", "withoutYear"),
 }));
+// Which article, and how sure: grounding/reference.ts calls these from the files that own them
+jest.mock("./grounding/lookup", () => ({ ...jest.requireActual("./grounding/lookup"), fetchGrounding: jest.fn().mockResolvedValue("") }));
+jest.mock("./grounding/summary", () => ({ ...jest.requireActual("./grounding/summary"), summaryGate: jest.fn().mockResolvedValue("") }));
 jest.mock("./fact-verifier", () => ({
   ...jest.requireActual("./fact-verifier"),
-  fetchGrounding: jest.fn().mockResolvedValue(""),
-  summaryGate: jest.fn().mockResolvedValue(""),
   loadWikitext: jest.fn().mockResolvedValue(""),
 }));
 
@@ -57,6 +58,8 @@ const song = (title: string, artist = "MarlowKeys"): SSLSong => ({ title, artist
 const about = ["Marlow writes piano loops in Lisbon.", "Marlow scored two short films."];
 let asked: string[];
 /** The app's answer to every question */
+/** For each question, whether it asked what the channel streams too */
+let askedCategory: boolean[] = [];
 let answer: (login: string) => Record<string, unknown>;
 
 beforeEach(() => {
@@ -64,9 +67,11 @@ beforeEach(() => {
   answer = (login) => ({ type: "twitch-about", login, state: "found", name: "MarlowKeys", facts: about });
   forgetAbouts();
   clearFactCache();
-  connectAboutAsker(({ login }) => {
+  askedCategory = [];
+  connectAboutAsker(({ login, withCategory }) => {
     asked.push(login);
-    onAboutAnswer(answer(login));
+    askedCategory.push(withCategory === true);
+    onAboutAnswer({ ...answer(login), withCategory });
   });
   (fetchGrounding as jest.Mock).mockResolvedValue("");
   (musicbrainzFacts as jest.Mock).mockResolvedValue([]);
@@ -218,9 +223,26 @@ describe("A song credited to a Twitch handle", () => {
     expect((await generateFacts(credited("Fog Loop"))).map((f) => f.text)).toEqual([`${ABOUT_CREDIT}Marlow toured Portugal for ten years before settling down.`]);
   });
 
+  it("asks what the channel streams only for a credited @name, where it decides", async () => {
+    await generateFacts(song("Rain Loop"));
+    expect(askedCategory).toEqual([false]);
+    forgetAbouts();
+    clearFactCache();
+    await generateFacts(credited("Snow Loop"));
+    expect(askedCategory).toEqual([false, true]);
+  });
+
   it("never asks about a handle that is short or a common word", async () => {
     for (const artist of ["Jane (@jane)", "@phoenix", "Kit (@kit)"]) await generateFacts(credited("Rain Loop", artist));
     expect(asked).toEqual([]);
+  });
+
+  it("is not looked up in Wikipedia even when tagged Originals", async () => {
+    (fetchGrounding as jest.Mock).mockClear();
+    const tagged = { song: { attributes: [{ name: "Originals" }], artist: "Marlow (@MarlowKeys)" } } as unknown as SSLQueueItem;
+    const facts = await generateFacts(credited("Rain Loop"), tagged);
+    expect(facts[0].text).toBe(`${ABOUT_CREDIT}${about[0]}`);
+    expect(fetchGrounding).not.toHaveBeenCalled();
   });
 
   it("drops channel talk, and skips a placeholder request", async () => {
