@@ -625,8 +625,10 @@ model is asked.
    gives fewer bubbles instead of trivia (issue #189). Data facts aren't
    affected.
 6. **Dull data facts left out** (`dullData`): the year a song came out, the
-   album it is on, its label and its writing credit are not shown when the
-   song has anything else to show. A song with nothing else keeps them, and
+   album it is on and its label are not shown when the song has anything
+   else to show. Credits to the people who made the music ("written by",
+   "composed by") stay, and a credit alone doesn't push the year out: a game
+   track often has only those two. A song with nothing else keeps them, and
    facts already sent early stay. They still count toward the floor of
    three and the most of four, so leaving them out never brings a
    held-back caption back or a lower-ranked one in: the song shows fewer

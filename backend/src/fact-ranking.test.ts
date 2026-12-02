@@ -139,14 +139,17 @@ describe("rankFacts: safety first, then fun", () => {
     expect(shown[0].text).toBe("Lantern Hill was produced by Ana Ferro.");
   });
 
-  it("leaves out dull data facts (year, album, label, writing credit) when the song shows anything else", () => {
+  it("leaves out dull data facts (year, album, label) when the song shows anything else", () => {
     const log = jest.fn();
-    const dull = [data("Lantern Hill came out in 2004."), data("Lantern Hill appears on Paper Boats."), data("Lantern Hill was released on Moth Records."), data("Lantern Hill was written by Mara Quill.")];
-    const shown = rankFacts([...dull.slice(0, 3), caption("The cowbell was borrowed from a farm next door.")], { dataFirst: true, log });
+    const dull = [data("Lantern Hill came out in 2004."), data("Lantern Hill appears on Paper Boats."), data("Lantern Hill was released on Moth Records.")];
+    const shown = rankFacts([...dull, caption("The cowbell was borrowed from a farm next door.")], { dataFirst: true, log });
     expect(shown.map((c) => c.text)).toEqual(["The cowbell was borrowed from a farm next door."]);
     expect(log).toHaveBeenCalledWith("[Rank] not shown (dull data fact)");
     expect(dull.every(dullData)).toBe(true);
     expect(dullData(data("Lantern Hill was produced by Ana Ferro."))).toBe(false);
+    // Credits to the people who made the music stay
+    expect(dullData(data("Lantern Hill was written by Mara Quill."))).toBe(false);
+    expect(dullData(data("Ember Road was composed by Mara Quill."))).toBe(false);
     expect(dullData(caption("Lantern Hill came out in 2004."))).toBe(false);
     expect(dullData(data("Lantern Hill came out in 2004 and appears on Paper Boats. Its genres include dream pop."))).toBe(false);
   });
@@ -160,6 +163,11 @@ describe("rankFacts: safety first, then fun", () => {
   it("keeps the dull data facts when the song has nothing else", () => {
     const shown = rankFacts([data("Lantern Hill came out in 2004."), data("Lantern Hill was written by Mara Quill.")]);
     expect(shown.map((c) => c.text)).toEqual(["Lantern Hill came out in 2004.", "Lantern Hill was written by Mara Quill."]);
+  });
+
+  it("shows the writing credit and leaves out the year when the song has a caption too", () => {
+    const shown = rankFacts([data("Lantern Hill came out in 2004."), data("Lantern Hill was written by Mara Quill."), caption("The cowbell was borrowed from a farm next door.")], { dataFirst: true });
+    expect(shown.map((c) => c.text)).toEqual(["Lantern Hill was written by Mara Quill.", "The cowbell was borrowed from a farm next door."]);
   });
 
   it("counts a dull data fact toward the floor, so leaving it out brings no risky caption back", () => {

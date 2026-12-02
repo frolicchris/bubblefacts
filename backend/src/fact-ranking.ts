@@ -132,12 +132,14 @@ export function interest(text: string, sentence = text): { score: number; hook: 
   return { score, hook, reasons };
 }
 
-// Data facts viewers find dull: the year, the album, the label, the writing credit
-const DULL_DATA = /\b(?:came out in|appears on|is on the album|was released on|was (?:written|composed) by)\b/;
+// Data facts viewers find dull: the year, the album, the label. Credits to the people who made the music stay
+const DULL_DATA = /\b(?:came out in|appears on|is on the album|was released on)\b/;
 
 // A data fact that says only dull things (one that also names the genres does not): left out when a song shows anything else
 export const dullData = (c: Pick<Candidate, "text" | "kind">) =>
   c.kind === "data" && c.text.split(/(?<=[.!?])\s+/).every((sentence) => DULL_DATA.test(sentence));
+// A writing or composing credit: shown, but on its own it doesn't push the year out (a game track often has only those two)
+const credit = (c: Pick<Candidate, "text" | "kind">) => c.kind === "data" && /\bwas (?:written|composed) by\b/.test(c.text);
 
 // --- About the music, or the work around it ---
 
@@ -222,10 +224,9 @@ export function rankFacts(
   const ranked = [...safe, ...back].sort((a, b) => group(a) - group(b) || Number(a.other) - Number(b.other) || Number(a.offMusic) - Number(b.offMusic) || b.score - a.score || tier(a) - tier(b) || a.order - b.order);
   for (const c of ranked.slice(max)) log(`[Rank] not shown (${max} at most, interest ${c.score})`);
   const top = ranked.slice(0, max);
-  // Dull data facts go when anything else is left; a song with nothing else keeps them. Nothing takes
+  // Dull data facts go when anything but a credit is left; a song with nothing else keeps them. Nothing takes
   // their place: the captions next in line are the ones wrong most often (measured 2026-11-10)
-  const lively = top.filter((c) => !dullData(c));
-  const kept = lively.length ? lively : top;
+  const kept = top.some((c) => !dullData(c) && !credit(c)) ? top.filter((c) => !dullData(c)) : top;
   for (let n = top.length - kept.length; n > 0; n--) log("[Rank] not shown (dull data fact)");
   // Kinds take turns within each group: leading data, the rest, brought-back captions
   return [0, 1, 2].flatMap((g) => rotate(kept.filter((c) => group(c) === g)));
