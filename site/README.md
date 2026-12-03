@@ -3,13 +3,14 @@
 The public page for the BubbleFacts desktop app, published at
 <https://bubblefacts.frolic.org/>.
 
-Plain static files: 16 HTML pages, one stylesheet, one small script, and
+Plain static files: 18 HTML pages, one stylesheet, one small script, and
 images. No build step and no server code. The only outside request is the
 download script asking GitHub's public API for the newest release.
 
 | File | What it is |
 |---|---|
 | `index.html` | Home page: pitch, download button, how it works, FAQ |
+| `musicians.html`, `djs.html` | Landing pages for musicians and for DJs, to link from posts and listings |
 | `download.html` | The release downloads first: one main Mac button (Apple silicon) with a small Intel link and "Which Mac do I have?", Windows with the Microsoft Store badge (preferred) above the installer, and Linux. Then a short first-open note, the beta box, first-launch steps, updating, and a collapsed "For security-conscious users and developers" with the in-browser checker and the file names and commands |
 | `guide.html` | Step-by-step setup, then "Make it yours" (your facts and display settings) |
 | `troubleshooting.html` | What you see, why, and what to do, as one table |

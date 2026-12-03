@@ -26,8 +26,8 @@
   <meta name="twitter:image" content="https://bubblefacts.frolic.org/assets/social-preview-stream.jpg">
   <meta name="twitter:image:alt" content="BubbleFacts on izzyparadox's Twitch stream: a bubble reads, izzyparadox has played Star Trek: Picard Season 1 Theme 33 times on stream.">
 
-  <link rel="stylesheet" href="assets/site.css?v=2edc2eb89e">
-  <script src="assets/site.js?v=a8efb41114" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=8d95b1eb1e">
+  <script src="assets/site.js?v=7d672294c5" defer></script>
   <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"BubbleFacts","operatingSystem":"macOS, Windows, Linux","applicationCategory":"MultimediaApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://bubblefacts.frolic.org/","downloadUrl":"https://bubblefacts.frolic.org/download.html"}
   </script>
@@ -63,11 +63,7 @@
             <p class="dl-note" id="dl-note"></p>
             <p class="dl-note" id="dl-alt" hidden></p>
             <p class="dl-note">Free and open source for Mac, Windows and Linux.</p>
-            <p class="dl-note">Are you a musician? BubbleFacts follows your song list on StreamerSongList or StreamElements, so facts show up as you move to the next song.</p>
-            <p class="dl-note">Are you a DJ? Keep the track display you already use. BubbleFacts follows it through a now-playing text file, with no extra account, and adds a short fact about the song.</p>
-            <p class="dl-note">macOS 13+, Windows 10 or 11, or Linux · OBS Studio 28+ · 8 GB of memory · same computer as OBS. <a href="requirements.html">Full requirements</a>.</p>
-            <p class="dl-note" data-beta-only>Built publicly from the GitHub source, with checksums you can verify. Not signed yet, so your computer may ask you to confirm the first time you open it. <a href="download.html#first-launch">See what to click</a>.</p>
-            <p class="dl-note" data-stable-only>Every download is built publicly from the GitHub source, with checksums you can verify. It isn't signed yet, so your computer may ask you to confirm it the first time you open it. <a href="download.html#first-launch">See what to click</a>.</p>
+            <p class="dl-note">The app isn't signed yet, so your computer may ask you to confirm the first time you open it (the Microsoft Store version doesn't). <a href="download.html#first-launch">See what to click</a>.</p>
 
             <div class="dl-other" id="all-downloads">
               <h2 id="dl-other-heading">All downloads</h2>
@@ -83,15 +79,13 @@
         </div>
 
         <figure style="margin:0">
-          <div class="rpg hero-shot">
-            <video class="demo-video" width="1600" height="900" muted loop playsinline preload="metadata"
-              poster="assets/demo-poster.jpg"
-              aria-label="An example of what viewers see while the Song of Storms from The Legend of Zelda: Ocarina of Time plays. A Now Playing banner names the song, then two blue game-style boxes pop up one at a time with facts about it.">
-              <source src="assets/demo.mp4" type="video/mp4">
-            </video>
-            <button type="button" class="demo-toggle" hidden>Pause</button>
+          <div class="rpg hero-shot stills">
+            <img class="is-shown" src="assets/streams/izzy-herb-alpert.jpg" width="1200" height="675" fetchpriority="high" alt="Izzy Paradox at the piano on stream. A purple bubble reads: Herb Alpert was awarded the National Medal of Arts by Barack Obama in 2012.">
+            <img src="assets/streams/macyoda-eagles.jpg" width="1200" height="675" loading="lazy" alt="MacYodaNL with his guitar on stream. A navy bubble reads: Eagles were inducted into the Rock and Roll Hall of Fame in 1998.">
+            <img src="assets/streams/frolicchris-uematsu.jpg" width="1200" height="676" loading="lazy" alt="Chris Feyrer at the keyboard on stream. A blue bubble reads: Don't Be Afraid from Final Fantasy VIII was composed by Nobuo Uematsu.">
+            <button type="button" class="demo-toggle stills-toggle" hidden>Pause</button>
           </div>
-          <figcaption class="caption">Put the bubbles where they suit your stream: top, bottom, either side, or one spot you choose (<a href="guide.html#bubbles">how</a>). Shown here: the Song of Storms.</figcaption>
+          <figcaption class="caption">On real streams: izzyparadox, MacYoda and frolicchris. Bubbles can match your stream's colors and go where they suit it (<a href="guide.html#bubbles">how</a>).</figcaption>
         </figure>
       </div>
     </section>
@@ -106,6 +100,24 @@
           <li><span class="works-kind">Computers</span> Mac · Windows · Linux</li>
         </ul>
         <p class="works-free">Free and open source: every line of code is on <a href="https://github.com/frolicchris/bubblefacts">GitHub</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="who-title">
+      <div class="wrap">
+        <h2 id="who-title">Made for musicians and DJs</h2>
+        <div class="see-grid">
+          <div class="rpg see-card">
+            <h3>Musicians</h3>
+            <p>BubbleFacts follows your song list on StreamerSongList or StreamElements, so facts show up as you move to the next song. Requests and originals work on either; live learns on StreamerSongList.</p>
+            <p><a href="musicians.html">BubbleFacts for musicians</a></p>
+          </div>
+          <div class="rpg see-card">
+            <h3>DJs</h3>
+            <p>Keep the track display you already use. BubbleFacts follows it through a now-playing text file, with no extra account, and adds a short fact about the song.</p>
+            <p><a href="djs.html">BubbleFacts for DJs</a></p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -199,6 +211,17 @@
     <section class="section" aria-labelledby="see-title">
       <div class="wrap">
         <h2 id="see-title">What you'll see on stream</h2>
+        <figure style="margin:0 0 2rem">
+          <div class="rpg hero-shot">
+            <video class="demo-video" width="1600" height="900" muted loop playsinline preload="metadata"
+              poster="assets/demo-poster.jpg"
+              aria-label="An example of what viewers see while the Song of Storms from The Legend of Zelda: Ocarina of Time plays. A Now Playing banner names the song, then two blue game-style boxes pop up one at a time with facts about it.">
+              <source src="assets/demo.mp4" type="video/mp4">
+            </video>
+            <button type="button" class="demo-toggle" hidden>Pause</button>
+          </div>
+          <figcaption class="caption">Put the bubbles where they suit your stream: top, bottom, either side, or one spot you choose (<a href="guide.html#bubbles">how</a>). Shown here: the Song of Storms.</figcaption>
+        </figure>
         <div class="see-grid">
           <div class="rpg see-card">
             <div class="mock mock-toast" aria-hidden="true"><span class="label">&#9654; Now playing</span> Clair de Lune by Claude Debussy</div>
@@ -286,6 +309,7 @@
         <h2 id="get-title">Get BubbleFacts</h2>
         <p class="beta-buttons"><a class="btn btn-primary" href="download.html">Download BubbleFacts</a> <a class="btn btn-secondary" href="https://discord.gg/3YS3eWkWrW">Join the BubbleFacts Discord community</a></p>
         <p class="dl-note">Free and open source for Mac, Windows and Linux. Questions, ideas and news about new versions are on the Discord.</p>
+        <p class="dl-note">macOS 13+, Windows 10 or 11, or Linux · OBS Studio 28+ · 8 GB of memory · same computer as OBS. <a href="requirements.html">Full requirements</a>. Every download is built publicly from the GitHub source, with <a href="download.html#attestation">checksums you can verify</a>.</p>
       </div>
     </section>
   </main>

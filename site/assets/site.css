@@ -344,6 +344,33 @@ main {
   height: auto;
 }
 
+/* Home page stills from real streams: the first sets the size, the rest sit on top. */
+.stills {
+  position: relative;
+}
+
+.stills img {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.stills img + img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stills img.is-shown {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stills img {
+    transition: none;
+  }
+}
+
 /* Pause button for the looping demo clip (WCAG 2.2.2). */
 .demo-toggle {
   position: absolute;

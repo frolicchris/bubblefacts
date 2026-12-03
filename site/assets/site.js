@@ -388,13 +388,19 @@
     alt.hidden = false;
   }
 
-  // Windows has a second way in: the Microsoft Store version, which opens with no warning and updates itself
-  function windowsAlternative(alt) {
+  // On Windows the main button opens the Microsoft Store version, which opens
+  // with no warning and updates itself. The installer is the second link.
+  function windowsStore(button, note, alt) {
+    button.removeAttribute("data-asset");
+    button.href = STORE_PAGE;
+    button.textContent = "Get it from the Microsoft Store";
+    if (note) note.textContent = "For Windows 10 or 11. Free. Opens with no warning, and the Store keeps it up to date.";
     if (!alt) return;
     alt.textContent = "";
     var link = document.createElement("a");
-    link.href = STORE_PAGE;
-    link.textContent = "Or get it from the Microsoft Store (preferred)";
+    link.setAttribute("data-asset", "windows-x64");
+    link.href = assetUrls["windows-x64"] || RELEASES_PAGE;
+    link.textContent = "Or download the Windows installer";
     alt.appendChild(link);
     alt.hidden = false;
   }
@@ -422,7 +428,7 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-os="' + os + '"]'), function (item) {
         item.hidden = true;
       });
-      if (os === "windows") windowsAlternative(alt);
+      if (os === "windows") windowsStore(button, note, alt);
       if (os === "mac") {
         // Most Macs since late 2020 are Apple silicon. Chrome and Edge can tell us about Intel.
         macAlternative(alt, key);
@@ -480,7 +486,7 @@
   // less motion see the still poster and can press Play.
   function setupDemo() {
     var video = document.querySelector(".demo-video");
-    var button = document.querySelector(".demo-toggle");
+    var button = video && video.parentElement.querySelector(".demo-toggle");
     if (!video || !button) return;
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function show(playing) {
@@ -499,6 +505,32 @@
     }
   }
 
+  // Step through the home page stills from real streams, with a Pause button.
+  // Visitors who ask for less motion see the first still and can press Play.
+  function setupStills() {
+    var box = document.querySelector(".stills");
+    var button = box && box.querySelector(".stills-toggle");
+    if (!button) return;
+    var stills = box.querySelectorAll("img");
+    if (stills.length < 2) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var shown = 0;
+    var timer = null;
+    function next() {
+      stills[shown].classList.remove("is-shown");
+      shown = (shown + 1) % stills.length;
+      stills[shown].classList.add("is-shown");
+    }
+    function play(on) {
+      if (on && !timer) timer = window.setInterval(next, 5000);
+      if (!on && timer) { window.clearInterval(timer); timer = null; }
+      button.textContent = on ? "Pause" : "Play";
+    }
+    button.hidden = false;
+    button.addEventListener("click", function () { play(!timer); });
+    play(!reduce);
+  }
+
   // Open a FAQ answer when someone follows a link straight to it.
   function openFromHash() {
     if (!location.hash) return;
@@ -511,6 +543,7 @@
   }
 
   setupDemo();
+  setupStills();
   setupDownload();
   loadRelease();
   setupChecker();
