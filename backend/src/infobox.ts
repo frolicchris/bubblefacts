@@ -82,11 +82,13 @@ export function parseInfobox(wikitext: string): Infobox | null {
 // Templates that only hold a list: {{hlist|a|b}}, {{plainlist|* a * b}}, {{ubl|a|b}}
 const LIST_TEMPLATE = /^(hlist|flatlist|plainlist|plain list|unbulleted list|ubl|ubil|bulleted list|blist|startflatlist|endflatlist|nowrap|nobr|vgy|small)$/i;
 
+// Refs, comments and note templates ("{{efn|...}}"), which aren't part of a field's value
+const withoutNotes = (raw: string) =>
+  withoutRefsAndComments(raw).replace(/\{\{\s*(efn|refn|sfn|r|ref label|nbsp|citation needed|cn|clarify|when|who|dubious|according to whom|abbr)\b[^{}]*\}\}/gi, "");
+
 /** One field's items as plain text: links resolved, references and notes dropped */
 export function items(raw: string): string[] {
-  let v = withoutRefsAndComments(raw)
-    .replace(/\{\{\s*(efn|refn|sfn|r|ref label|nbsp|citation needed|cn|clarify|when|who|dubious|according to whom|abbr)\b[^{}]*\}\}/gi, "")
-    .replace(/<br\s*\/?>/gi, "\n");
+  let v = withoutNotes(raw).replace(/<br\s*\/?>/gi, "\n");
   v = removeAll(v, /<\/?(small|span|div|i|b|sup|sub)[^>]*>/gi);
   // List templates become their items, one per line, inside out
   for (let i = 0; i < 5; i++) {
@@ -117,6 +119,9 @@ function nameList(raw: string | undefined): string[] {
   const clean = list.every((n) => n.length <= 60 && !/[()[\]{}<>"|:]|\b(and|with|feat\.?|featuring|uncredited|original|arranged|additional|remix|remake|port|version)\b/i.test(n) && /\p{L}/u.test(n));
   return clean ? [...new Set(list)] : [];
 }
+
+/** People's names: none when a link has a word after it on the same line ("[[H.E.R.|Gabi Wilson]] Teddy Genius"), two names run together */
+const people = (raw: string | undefined) => (raw && /\]\][ \t]+\p{L}/u.test(withoutNotes(raw)) ? [] : nameList(raw));
 
 /** "A", "A and B", "A, B and C": every name; a sentence too long for a bubble drops whole */
 function joinNames(list: string[]): string {
@@ -165,11 +170,11 @@ export function factsFromInfobox(page: string, box: Infobox): BoxFact[] {
 
   if (SONG_BOX.test(box.type)) {
     const q = `"${name}"`;
-    const writers = nameList(f.writer ?? f.writers ?? f.songwriter ?? f.songwriters);
-    const composers = nameList(f.composer);
+    const writers = people(f.writer ?? f.writers ?? f.songwriter ?? f.songwriters);
+    const composers = people(f.composer);
     if (writers.length) add(`${q} was written by ${joinNames(writers)}.`, f.writer ? "writer" : f.writers ? "writers" : f.songwriter ? "songwriter" : "songwriters", writers);
     else if (composers.length) add(`${q} was composed by ${joinNames(composers)}.`, "composer", composers);
-    const producers = nameList(f.producer ?? f.producers);
+    const producers = people(f.producer ?? f.producers);
     if (producers.length) add(`${q} was produced by ${joinNames(producers)}.`, f.producer ? "producer" : "producers", producers);
     const album = nameList(f.album)[0];
     if (album) add(`${q} appears on ${album}.`, "album", [album]);
@@ -180,7 +185,7 @@ export function factsFromInfobox(page: string, box: Infobox): BoxFact[] {
     const genres = nameList(f.genre).map((g) => (/^[A-Z][a-z]/.test(g) ? g[0].toLowerCase() + g.slice(1) : g)).slice(0, 3);
     if (genres.length) add(`The genres of ${q} include ${joinNames(genres)}.`, "genre", genres);
   } else if (GAME_BOX.test(box.type)) {
-    const composers = nameList(f.composer ?? f.composers);
+    const composers = people(f.composer ?? f.composers);
     if (composers.length) add(`The music of ${name} is by ${joinNames(composers)}.`, f.composer ? "composer" : "composers", composers);
     const devs = nameList(f.developer ?? f.developers);
     if (devs.length && devs.length <= 3) add(`${name} was developed by ${joinNames(devs)}.`, f.developer ? "developer" : "developers", devs);
@@ -198,7 +203,7 @@ export function factsFromInfobox(page: string, box: Infobox): BoxFact[] {
     if (soundtrack && artists.length) add(`${q} is by ${joinNames(artists)}.`, "artist", artists);
     const year = earliestYear(f.released);
     if (year) add(`${q} came out in ${year}.`, "released", [year]);
-    const producers = nameList(f.producer ?? f.producers);
+    const producers = people(f.producer ?? f.producers);
     if (producers.length) add(`${q} was produced by ${joinNames(producers)}.`, f.producer ? "producer" : "producers", producers);
     addLabel(q, nameList(f.label));
   }
@@ -302,7 +307,7 @@ function creditFields(box: Infobox, keys: string[]): string[] | null {
   const found: string[] = [];
   for (const k of keys) {
     if (!box.fields[k]) continue;
-    const list = nameList(box.fields[k]);
+    const list = people(box.fields[k]);
     if (!list.length) return null;
     found.push(...list);
   }

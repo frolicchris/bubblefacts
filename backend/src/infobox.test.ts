@@ -72,6 +72,18 @@ describe("factsFromInfobox", () => {
     ]);
   });
 
+  it("names no writers when two run together on one line", () => {
+    // "[[Mara Quill|Mara Vale]] Oren Fisk": a link with another name after it, which would read as one person
+    expect(texts("Paper Lantern (Moth Choir song)", `{{Infobox song\n| name = Paper Lantern\n| writer = * Ana Ferro\n* [[Mara Quill|Mara Vale]] Oren Fisk\n}}`)).toEqual([]);
+    expect(texts("Paper Lantern (Moth Choir song)", `{{Infobox song\n| name = Paper Lantern\n| writer = * Ana Ferro\n* [[Mara Quill|Mara Vale]]\n* Oren Fisk\n}}`)).toEqual([
+      '"Paper Lantern" was written by Ana Ferro, Mara Vale and Oren Fisk.',
+    ]);
+    // A note after the link is not a second name
+    expect(texts("Star Orchard (video game)", `{{Infobox video game\n| title = Star Orchard\n| composer = [[Mira Tal]]{{efn|With later work by [[Oren Fisk]] and others.}}\n}}`)).toEqual([
+      "The music of Star Orchard is by Mira Tal.",
+    ]);
+  });
+
   it("writes a game's composers, makers, year and platforms, naming the game", () => {
     expect(
       texts("Star Orchard (video game)", `{{Infobox video game\n| title = Star Orchard\n| developer = Pinecone Works\n| publisher = Lumen Soft\n| composer = {{ubl|Mira Tal|Oren Fisk}}\n| platforms = [[Super Famicom]]\n| released = {{vgrelease|JP|April 1993|NA|1994}}\n}}`)
