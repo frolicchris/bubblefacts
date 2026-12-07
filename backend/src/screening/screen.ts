@@ -37,6 +37,17 @@ const BARE_DEMONSTRATIVE = new RegExp(`^(This|That|These|Those)\\b(?![’'])(?!\
 const PERSON_NOUN =
   /\b(?:singer|composer|songwriter|lyricist|narrator|protagonist|character|frontman|frontwoman|vocalist|guitarist|drummer|bassist|pianist|violinist|producer|conductor|artist|musician|rapper|author|writer|director|actor|actress|father|mother|wife|husband|son|daughter|brother|sister|boy|girl|man|woman|king|queen|prince|princess|hero|heroine|villain|player|friend|teacher|child)s?\b/i;
 
+// "I", "me", "we", "our" past the opening. Not "Part I" or "World War I" (a word in capitals before it), and "I" only
+// before a lowercase word, as a speaker's is
+const FIRST_PERSON = /(?<![\p{L}\d'’])(?:(?<!\p{Lu}[\p{L}.]*\s)I(?:['’](?:m|ve|d|ll))?(?=\s+\p{Ll})|(?:me|my|mine|myself|we|us|our|ours|ourselves)(?![\p{L}\d'’]))/u;
+
+/** Someone's own words with no one named, anywhere in the caption; quotes, titles and names aside */
+export function speaksUnnamed(fact: string, names: string[]): boolean {
+  let text = fact.replace(/["“][^"”]*["”]|‘[^’]*’|(?<!\p{L})'[^']*'(?!\p{L})/gu, " ");
+  for (const n of names.filter((n) => n && n.length > 1)) text = text.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+  return FIRST_PERSON.test(text);
+}
+
 /** A "he" or "her" with no one named for it ("across his whole life"), or null; quoted words aside */
 export function unresolvedPronoun(fact: string): string | null {
   if (namesSomeone(fact)) return null;
@@ -120,6 +131,8 @@ function captionReason(fact: string, titles: string[], otherParts: string[], nam
   // Unnamed "I" reads as the streamer, unless it's the title: "My future was released as a single"
   const isTitle = opensWithTitle(fact, titles);
   if (/^(?:I(?:['’](?:m|ve|d|ll))?|We|My|Our)\s+\p{Ll}/u.test(fact) && !isTitle) return "doesn't say who is speaking";
+  // Past the opening too: a quote's middle sentence has no quote marks ("In the end, I had it written")
+  if (speaksUnnamed(fact, [...titles, ...names])) return "doesn't say who is speaking";
   // A bubble stands alone: "This was..." leans on a sentence not on screen
   const bare = BARE_DEMONSTRATIVE.exec(fact);
   if (bare && !isTitle) return `doesn't say what "${bare[1].toLowerCase()}" is`;

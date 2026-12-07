@@ -2459,6 +2459,20 @@ describe("true captions the screen dropped (#206, #207)", () => {
     expect(screenClaims(["My glass was broken when we finished it."], longer).rejected.map((r) => r.reason)).toContain("doesn't say who is speaking");
   });
 
+  it("drops someone's own words past the opening too, but not a title, a name, a quote or a numeral", () => {
+    const ref = "Paper Kites (song)\n\"Paper Kites\" is a song by the Lamplighters, written by Ann Vale. Vale recalled: \"I started it on a ferry. In the end, I had the whole thing written in an hour. Nobody believed me.\"";
+    const reasons = (fact: string, more: { track?: string; artists?: string[] } = {}) => screenClaims([fact], ref, more).rejected.map((r) => r.reason);
+    // The middle sentence of a quote has no quote marks of its own
+    expect(reasons("In the end, I had the whole thing written in an hour.")).toContain("doesn't say who is speaking");
+    expect(reasons("Nobody believed me when the song was finished on a ferry.")).toContain("doesn't say who is speaking");
+    expect(reasons("Back home, we recorded the song on a ferry in one take.")).toContain("doesn't say who is speaking");
+    // Quoted, a title, a band's name or a numeral: nobody speaking
+    expect(reasons("Ann Vale recalled that \"I had the whole thing written in an hour.\"")).not.toContain("doesn't say who is speaking");
+    expect(reasons("Paper Kites was later covered by My Lantern Orchard on a ferry.", { artists: ["My Lantern Orchard"] })).not.toContain("doesn't say who is speaking");
+    expect(reasons("Ann Vale wrote Part I of the song on a ferry in an hour.")).not.toContain("doesn't say who is speaking");
+    expect(reasons("Ann Vale wrote Paper Kites on a ferry, she told the US press.")).not.toContain("doesn't say who is speaking");
+  });
+
   it("still checks who is speaking when a one-word title is an opener (#230)", () => {
     const reasons = (fact: string, title: string, ref: string) => screenClaims([fact], ref, { track: title }).rejected.map((r) => r.reason);
     // Songs titled "I" and "We": the caption's "I" and "We" are someone's own words, not the title
