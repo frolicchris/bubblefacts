@@ -444,8 +444,10 @@ sign-ins and the built-in AI. Its design decisions are in
    only when the sentence has them doing something ("Gioeli, who was paid
    $3,000, followed Senoue's demos" is no fee for Senoue). It must share a
    quarter of its words with the sentence. `PROMPT_STYLE=rules` doesn't cite.
-   A caption opening "I", "We" or "My" is someone's words with no one named
-   and reads as the streamer's. Days and months must be in the source too
+   A caption with "I", "we", "my" or "our" (opening it or further in, since a
+   quote's middle sentence has no quote marks of its own) is someone's words
+   with no one named and reads as the streamer's; quotes, titles, the
+   artist's name and numerals such as "Part I" don't count. Days and months must be in the source too
    (`unsupportedDay`), not just the year.
    `restatesRequest` then drops, on every path except the streamer's own
    typed facts, any caption that is only the title, artist or game plus

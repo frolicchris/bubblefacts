@@ -129,6 +129,13 @@
       "from": "fact-verifier.test.ts, a caption that opens in someone's own words with no one named"
     },
     {
+      "source": "Paper Kites (song)\n\"Paper Kites\" is a song by the Lamplighters, written by Ann Vale. Vale recalled: \"I started it on a ferry. In the end, I had the whole thing written in an hour. Nobody believed me.\"",
+      "caption": "In the end, I had the whole thing written in an hour.",
+      "expect": "drop",
+      "reason": "doesn't say who is speaking",
+      "from": "fact-verifier.test.ts, drops someone's own words past the opening too (outside review, 2026-11-18)"
+    },
+    {
       "source": "Ada Penn\nAda Penn is a composer from Lisbon. She wrote twelve symphonies and four operas. The symphonies are spread evenly through her career. This was loosely based on the harbor at night. This theme draws on old harbor songs. Her song Glass Harbor was written in 1984.",
       "caption": "This was loosely based on the harbor at night.",
       "expect": "drop",
