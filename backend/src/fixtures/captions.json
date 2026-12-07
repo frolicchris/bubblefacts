@@ -491,6 +491,14 @@
       "from": "fact-verifier.test.ts, on another work's article, 'The song' or 'The musical'"
     },
     {
+      "source": "Starfall Saga\nStarfall Saga is a 2019 role-playing video game developed by Lumen Works. Its music was composed by Ada Brook. Starfall Saga sold two million copies in its first year. Lunar Tide, the game's main theme, took Brook a week to write.",
+      "caption": "It sold two million copies in its first year.",
+      "expect": "drop",
+      "reason": "doesn't say what \"it\" is",
+      "track": "Lunar Tide",
+      "from": "fact-verifier.test.ts, on another work's article, a caption led by 'It' (outside review, 2026-11-18)"
+    },
+    {
       "source": "Moth Hour\n\"Moth Hour\" is a song by Lamp Street.\n\nBo Lind version: It was the second of two singles from his LP.\n\nB-sides: \"Tin Cup\" was played live a few times during 2004.\n\nLamp Street version: It was their first hit single in Norway.",
       "caption": "\"Tin Cup\" was played live a few times during 2004.",
       "expect": "drop",

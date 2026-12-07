@@ -380,7 +380,8 @@ sign-ins and the built-in AI. Its design decisions are in
    (`unattributedView`). On an article that isn't the song's own (the
    artist's, the game's), a caption opening "The song", "The musical" or "The
    collection" reads as the song being played, so it must retell a sentence
-   that names that song ("This theme" and "The symphony" too).
+   that names that song ("This theme", "The symphony" and "It" too: "It sold
+   two million copies" from a game's article).
    A bubble stands alone on screen, so it must name what it's about. Dropped
    whatever the source says: a bare "This is ..." or "That year ...", works
    in the plural with no one named ("The operas are spread across his whole
