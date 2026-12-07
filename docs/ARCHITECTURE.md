@@ -44,7 +44,8 @@ Now playing file ─┘ reads the file   │
 | `backend/src/now-playing-folder.ts` | Where a preset's folder is: `Documents`, or the same folder in OneDrive. |
 | `backend/src/youtube-title.ts` | Reads a song and artist out of a YouTube video title. |
 | `backend/src/youtube-metadata.ts` | Reads the exact song and artist of YouTube's auto-generated "- Topic" uploads. |
-| `backend/src/fact-generator.ts` | Decides how to handle each song, writes the AI's prompt, caches results, handles **Wrong**. |
+| `backend/src/fact-generator.ts` | Decides how to handle each song, caches results, handles **Wrong**. |
+| `backend/src/prompts.ts` | The AI's prompt for a song's captions: the CROSS layout, the worked examples (`RETELL_EXAMPLES`) and the older numbered list (`PROMPT_STYLE=rules`). Text only: sending it is `ai-client.ts`'s job. |
 | `backend/src/ai-client.ts` | The one way to the AI: a prompt in, the reply's text out, one client for each AI (built-in, Anthropic, OpenAI-compatible, Ollama). The system prompt, temperature, token limits and the built-in model's one-turn-at-a-time queue are here. |
 | `backend/src/fact-verifier.ts` | Finds the right Wikipedia article and screens the AI's captions. It only re-exports: the code is in `grounding/` and `screening/` (module map below), so callers import from one place. |
 | `backend/src/fact-limits.ts`, `curated-facts.ts` | The bubble and reference size limits; the streamer's untagged custom facts taking turns (issue #190). |
