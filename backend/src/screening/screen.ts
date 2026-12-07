@@ -201,6 +201,9 @@ function sourceReason(fact: string, context: string, track: string | undefined, 
   const unnamed = UNNAMED_WORK.exec(fact);
   if (unnamed && track && !namesTrack(context.split("\n")[0], track) && !retoldSentences(fact, context, cited).some((s) => namesTrack(s, track)))
     return `doesn't say which ${unnamed[1].toLowerCase()}`;
+  // "It sold two million copies" from a game's article reads as the song too
+  if (/^It\b(?![’'])/.test(fact) && track && !namesTrack(context.split("\n")[0], track) && !namesTrack(fact, track) && !retoldSentences(fact, context, cited).some((s) => namesTrack(s, track)))
+    return `doesn't say what "it" is`;
   return null;
 }
 

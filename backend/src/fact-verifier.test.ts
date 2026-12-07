@@ -2140,6 +2140,18 @@ describe("second fact check: the statement told with another subject", () => {
     expect(screenClaims(["The song peaked at number two."], "Through the Fire and Flames\nThe song peaked at number two.", { track: "Through the Fire and the Flames" }).kept).toHaveLength(1);
   });
 
+  it("on another work's article, drops a caption led by 'It' unless the sentence names this track", () => {
+    const ctx = "Starfall Saga\nStarfall Saga is a 2019 role-playing video game developed by Lumen Works. Its music was composed by Ada Brook. Starfall Saga sold two million copies in its first year. Lunar Tide, the game's main theme, took Brook a week to write.";
+    const opts = { track: "Lunar Tide" };
+    // Under "Lunar Tide", "It sold two million copies" reads as the song
+    expect(screenClaims(["It sold two million copies in its first year."], ctx, opts).rejected[0]?.reason).toBe('doesn\'t say what "it" is');
+    expect(screenClaims(["Starfall Saga sold two million copies in its first year."], ctx, opts).kept).toHaveLength(1);
+    // The sentence it retells names the track: "it" is the track
+    expect(screenClaims(["It took composer Ada Brook a week to write Lunar Tide."], ctx, opts).kept).toHaveLength(1);
+    // On the track's own article "it" is this one
+    expect(screenClaims(["It sold two million copies in its first year."], "Lunar Tide\nLunar Tide sold two million copies in its first year.", opts).kept).toHaveLength(1);
+  });
+
   it("cuts a soundtrack in parts to its general sections for a track named after something it never mentions", () => {
     const music = [
       "Since 2020, the studio has been releasing music soundtracks for Starfall, primarily composed by Mia Chen.",
