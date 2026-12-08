@@ -785,6 +785,8 @@ other.
   benefit show (P1344), a musicians' body (P463), students (P802) and up to two
   lifetime honors (P166). Competitive categories ("Grammy Award for Best ...")
   are left out: they are the dull ones and a song's own item already has them.
+  The Grammy Hall of Fame (and the Latin one) honors recordings, so its
+  sentence says "A recording by X was inducted", never that the artist was.
 - **The artist's Wikipedia article**: one sentence, as written, no AI, and only
   if it has the shape of a checkable act (`ACTS`): founded an organization,
   donated to, performed at or headlined a benefit, was named or appointed to a
