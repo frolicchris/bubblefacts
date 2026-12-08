@@ -53,16 +53,17 @@ describe("pullOllamaModel", () => {
       let sent = 0;
       const tick = setInterval(() => {
         sent++;
-        if (sent < 8) res.write(line({ status: "pulling 6a0746a1ec1a", completed: sent }));
+        if (sent < 12) res.write(line({ status: "pulling 6a0746a1ec1a", completed: sent }));
         else {
           clearInterval(tick);
           res.end(line({ status: "success" }));
         }
-      }, 50);
+      }, 100);
     });
     try {
-      // 8 lines 50 ms apart: 400 ms in all, past the 200 ms allowed between two lines
-      await expect(pullOllamaModel(ollama.base, "test-model", 200)).resolves.toBeUndefined();
+      // 12 lines 100 ms apart: 1.2 s in all, past the 1 s allowed between two lines.
+      // The 10x margin between lines keeps a slow CI runner from looking like a stall (#640).
+      await expect(pullOllamaModel(ollama.base, "test-model", 1000)).resolves.toBeUndefined();
     } finally {
       ollama.close();
     }
