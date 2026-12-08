@@ -1212,6 +1212,13 @@ describe("what the makers said, how it's built, how it was received (issue #48)"
     expect(screenClaims(['May said the song "lived only in his imagination" before they started.'], ctx).kept).toEqual([]);
   });
 
+  it("reads \"&\" and \"and\" in a quoted title as the same word", () => {
+    const ctx = 'Mara Quillon called the record "Salt and Smoke Revisited" in interviews. Its sequel was "Ash & Ember Again".';
+    expect(alteredQuote('Mara Quillon called it "Salt & Smoke Revisited".', ctx)).toBeNull();
+    expect(alteredQuote('The sequel was "Ash and Ember Again".', ctx)).toBeNull();
+    expect(alteredQuote('The sequel was "Ash and Ember Returns".', ctx)).toBe("ash and ember returns");
+  });
+
   it("explains a music term in a few fixed plain words when it fits", () => {
     expect(explainMusicTerms("Its piano part is built on arpeggios.")).toBe("Its piano part is built on arpeggios (a chord's notes played one at a time).");
     expect(explainMusicTerms("It was recorded in a kitchen.")).toBe("It was recorded in a kitchen.");
@@ -2260,6 +2267,15 @@ describe("third fact check: hedges, years and owners", () => {
     expect(droppedHedge("Count Ardent suggested Marek write a symphony on the general's career in 1798.", ctx)).toBe("may have");
     expect(droppedHedge("Count Ardent may have suggested the symphony to Marek in 1798.", ctx)).toBeNull();
     expect(droppedHedge("Lee Rosen described Marek's Concerto No. 9 as a breakthrough.", ctx)).toBeNull();
+  });
+
+  it("doesn't take a title's word for a hedge", () => {
+    const song = "Perhaps Love (song)\nPerhaps Love is a 1981 duet by Mara Quillon and Dan Example.";
+    expect(droppedHedge("Mara Quillon recorded the duet with Dan Example in 1981.", song)).toBeNull();
+    const album = "Mara Quillon\nIn 1996 she released her second album, Possibly Maybe, on Harbor Records.";
+    expect(droppedHedge("Mara Quillon released her second album on Harbor Records in 1996.", album)).toBeNull();
+    const opening = "Mara Quillon\nPerhaps her best-known song, it reached number 5 in 1996.";
+    expect(droppedHedge("Her best-known song reached number 5 in 1996.", opening)).toBe("Perhaps");
   });
 
   it("drops a year the retold sentence doesn't place there", () => {
