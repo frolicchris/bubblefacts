@@ -153,6 +153,7 @@ These all use the same "OpenAI-compatible" connection. Groq is set up by default
 |---|---|---|
 | `ANTHROPIC_API_KEY` | *none* | Your key from [platform.claude.com](https://platform.claude.com/settings/keys). Setting it switches the overlay to Claude. |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Which Claude model to use. |
+| `ANTHROPIC_TIMEOUT_MS` | `30000` | How long to wait for an answer. A failed or overloaded answer is tried once more. |
 
 ---
 
