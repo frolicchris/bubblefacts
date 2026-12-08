@@ -47,7 +47,7 @@ main { max-width: 860px; margin: 0 auto; padding: 24px; }
 h1 { font-size: 22px; margin: 0 0 6px; }
 h2 { font-size: 17px; margin: 0 0 10px; color: var(--gold); }
 .lead { color: var(--muted); margin: 0 0 18px; }
-.fine, .hint { color: var(--muted); font-size: 13px; }
+.fine, .hint { color: var(--muted); font-size: 14px; }
 .hint { font-weight: 400; }
 
 label, .label { display: block; font-weight: 600; margin: 14px 0 6px; }
@@ -220,8 +220,7 @@ input[type="color"] { width: 48px; height: 32px; padding: 2px; background: #0a0c
 h2.subhead { font-size: 1.17em; margin-bottom: 1em; color: inherit; }
 .unlocking-box h1 { font-size: 17px; margin: 0 0 10px; color: var(--gold); }
 textarea { resize: vertical; line-height: 1.45; }
-/* Settings is long: its help text reads a size up, and Save stays in reach at the bottom. */
-#settings-form .fine, #settings-form .hint { font-size: 14px; }
+/* Settings is long: Save stays in reach at the bottom. */
 #settings-form .choices { margin-bottom: 8px; }
 .save-bar {
   position: sticky; bottom: 0; z-index: 1; gap: 14px;

@@ -646,11 +646,17 @@ export class WikidataBusy extends Error {}
 /** ms between classical-work requests: the full-text search is rate-limited hard; tests set 0 */
 export const classicalPace = { ms: 1000 };
 let lastClassical = 0;
+// Turns taken in order, so calls that wait at the same time still go out a pace apart
+let classicalTurns: Promise<void> = Promise.resolve();
 
 async function pacedGet<T>(params: Record<string, string>): Promise<T> {
-  const wait = lastClassical + classicalPace.ms - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastClassical = Date.now();
+  const turn = classicalTurns.then(async () => {
+    const wait = lastClassical + classicalPace.ms - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastClassical = Date.now();
+  });
+  classicalTurns = turn;
+  await turn;
   const url = `${API}?${new URLSearchParams({ format: "json", ...params })}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(config.groundingTimeoutMs), headers: { "User-Agent": USER_AGENT } });
   if (res.status === 429) throw new WikidataBusy("Wikidata rate-limited");
