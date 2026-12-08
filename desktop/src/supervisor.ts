@@ -65,6 +65,39 @@ interface ServerProcess {
   send(message: Record<string, unknown>): void;
 }
 
+/**
+ * Every setting the fact server reads from its environment (docs/CONFIG.md). Inherited from outside the app,
+ * one would change the server behind the musician's back (an OPENAI_BASE_URL left set for another tool), so
+ * only the app's own values reach it. A test checks the list against the server's source
+ */
+export const SERVER_SETTINGS: ReadonlySet<string> = new Set([
+  "ABSTAIN", "AI_PROVIDER", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "BUBBLEFACTS_DATA_DIR",
+  "BUBBLEFACTS_DRAW_GRACE_MS", "BUBBLEFACTS_HEARTBEAT_MS", "BUBBLEFACTS_LOG_DIR", "BUBBLEFACTS_PAUSED",
+  "BUBBLEFACTS_TOPICS_DIR", "BUBBLEFACTS_VERSION", "BUBBLE_ACCENT", "BUBBLE_AREA", "BUBBLE_BACKGROUND",
+  "BUBBLE_ICON", "BUBBLE_SCALE", "BUBBLE_STYLE", "BUBBLE_STYLE_FILE", "BUBBLE_VERTICAL_SCALE", "CANVAS_SIZE",
+  "CITE_SENTENCES", "CLASSICAL_LOOKUP", "COVER_SCOPE", "CREDIT_BUBBLE", "FACTS_PER_SONG",
+  "FACT_DURATION_SECONDS", "FACT_INTERVAL_SECONDS", "FACT_VERIFICATION", "GROUNDING_EXTRACT_TIMEOUT_MS",
+  "GROUNDING_TIMEOUT_MS", "HOST", "LIVE_LEARNS", "LIVE_LEARN_BANNER", "LLAMA_GPU", "MATCH", "MB_LINK",
+  "MODEL_PATH", "NODE_ENV", "NOW_PLAYING", "NOW_PLAYING_FILE", "NOW_PLAYING_FORMAT", "NOW_PLAYING_PRESET",
+  "OLLAMA_BASE_URL", "OLLAMA_FALLBACK_URL", "OLLAMA_KEEP_ALIVE", "OLLAMA_MODEL", "OLLAMA_TIMEOUT_MS",
+  "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_MS", "ORIGINALS", "PORT",
+  "PREPARE_MODEL_PATH", "PROMPT_STYLE", "QUALIFIER_REPAIR", "RECEPTION_FILTER", "SCOPE_REPAIR",
+  "SECTION_SELECT", "SERIES_SCOPE", "SE_API_BASE", "SE_CHANNEL", "SE_EVENTS_URL", "SE_JWT",
+  "SE_POLL_INTERVAL_MS", "SE_REQUEST_TIMEOUT_MS", "SHARE_FACTS_CHANNEL", "SHARE_FACTS_KEY", "SHARE_FACTS_URL",
+  "SONG_SOURCE", "SOURCE_RISK", "SSL_ACCESS_TOKEN", "SSL_API_BASE", "SSL_CLIENT_ID", "SSL_ENV",
+  "SSL_EVENTS_URL", "SSL_PLATFORM", "SSL_POLL_INTERVAL_MS", "SSL_REQUEST_TIMEOUT_MS", "SSL_STREAMER_ID",
+  "SSL_STREAMER_NAME", "SSL_TOKEN_KIND", "STALE_SONG_MINUTES", "STALE_SONG_TEST_MS", "STREAMER_DISPLAY_NAME",
+  "TEMPERATURE", "TIERED_SELECTION", "TOPIC", "VERTICAL_AREA", "VERTICAL_CANVAS_SIZE", "WIKIPEDIA_CONTACT",
+  "WORK_SCOPE", "YOUTUBE_API_KEY"
+]);
+
+/** The server's environment: the system's variables (PATH, temp folders, GPU drivers) and the app's settings */
+export function serverEnv(inherited: NodeJS.ProcessEnv, own: Record<string, string>): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(inherited)) if (value !== undefined && !SERVER_SETTINGS.has(name)) env[name] = value;
+  return { ...env, ...own };
+}
+
 export class Supervisor extends EventEmitter {
   private child: ServerProcess | null = null;
   private env: Record<string, string> = {};
@@ -152,7 +185,7 @@ export class Supervisor extends EventEmitter {
     this.launchedAt = Date.now();
     this.set(this.status.state === "failing" ? "failing" : "starting", `${verb} the fact server`);
 
-    const env = { ...process.env, ...this.env };
+    const env = serverEnv(process.env, this.env);
     const output = (d: Buffer | string) => this.log(String(d));
     const fromServer = (message: unknown) => this.emit("server-message", message);
     let child: ServerProcess;

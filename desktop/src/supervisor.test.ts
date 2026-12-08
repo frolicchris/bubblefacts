@@ -20,7 +20,7 @@ jest.mock("child_process", () => ({
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { Supervisor, Health, pruneLogs } from "./supervisor";
+import { Supervisor, Health, pruneLogs, serverEnv, SERVER_SETTINGS } from "./supervisor";
 
 const logDir = fs.mkdtempSync(path.join(os.tmpdir(), "bubblefacts-supervisor-"));
 afterAll(() => fs.rmSync(logDir, { recursive: true, force: true }));
@@ -235,5 +235,29 @@ describe("log writing", () => {
     expect(append).not.toHaveBeenCalled();
     append.mockRestore();
     fs.rmSync(d, { recursive: true });
+  });
+});
+
+describe("serverEnv", () => {
+  it("keeps the system's variables but none of the server's settings from outside the app", () => {
+    const env = serverEnv({ PATH: "/usr/bin", HOME: "/home/x", OPENAI_BASE_URL: "http://elsewhere", SHARE_FACTS_URL: "http://elsewhere", FACT_VERIFICATION: "off" }, { AI_PROVIDER: "builtin" });
+    expect(env).toEqual({ PATH: "/usr/bin", HOME: "/home/x", AI_PROVIDER: "builtin" });
+  });
+
+  it("the app's own settings win", () => {
+    expect(serverEnv({ PORT: "9999" }, { PORT: "3000" })).toEqual({ PORT: "3000" });
+  });
+
+  it("names every setting the fact server reads", () => {
+    const dir = path.join(__dirname, "../../backend/src");
+    const files = (fs.readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+    const source = files.map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+    const read = new Set([
+      ...[...source.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]),
+      ...[...source.matchAll(/process\.env\["([A-Z][A-Z0-9_]+)"\]/g)].map((m) => m[1]),
+      ...[...source.matchAll(/(?:requireEnv|intEnv|numberEnv|oneOf)\(\s*"([A-Z][A-Z0-9_]+)"/g)].map((m) => m[1]),
+    ]);
+    expect(read.size).toBeGreaterThan(50);
+    expect([...read].filter((name) => !SERVER_SETTINGS.has(name))).toEqual([]);
   });
 });

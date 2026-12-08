@@ -2075,6 +2075,18 @@ browser, is refused with a `[WS] Refused a connection` line. The overlay never
 sends anything, so messages over 1 KB close the connection, and at most 16
 overlays can connect.
 
+The other way round, the overlay trusts a connection only once it has sent
+the bubble style, which the server always sends first. Another app listening
+on the port (a web developer's server on 3000, say) sends something else or
+nothing: the overlay shows none of it, closes the connection after at most
+3 seconds (`HELLO_MS`), and as a Local File tries the next port.
+
+The fact server doesn't inherit any of its own settings from the app's
+environment (`serverEnv` in `supervisor.ts`): a value set outside the app,
+such as an `OPENAI_BASE_URL` left for another tool, would otherwise change
+where facts come from. `SERVER_SETTINGS` lists them, and a test checks it
+against every name the server reads.
+
 Request titles, artists and requester names are cleaned once, in
 `toSong` in `song-mapping.ts` (`cleanRequestText`): one line, at most 200
 characters. In prompts, a title's double quotes become single quotes so it

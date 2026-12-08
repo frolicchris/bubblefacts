@@ -48,6 +48,7 @@
   const POP_IN_MS = 500;         // ms a bubble takes to pop in
   const HIDE_FALLBACK_MS = 1000; // ms before a fading bubble is removed anyway
   const MAX_RECONNECT_MS = 4000; // ms; the server is on this computer, so retrying often is free
+  const HELLO_MS = 3000;         // ms an open connection has to say it's BubbleFacts' server
   const ICONS = ["♪", "🎵", "⭐", "🎶", "✨", "🌟", "💡", "🎼"];
 
   // The vertical overlay (obs-overlay-vertical.html) uses each fact's vertical spot
@@ -415,24 +416,33 @@
 
   function connect() {
     const ws = new WebSocket(wsUrl());
+    // BubbleFacts' server sends the bubble style first. Until it has, this may be another app on the
+    // port (a web developer's server, say): nothing it sends is shown, and silence moves on to the next port
     let opened = false;
+    let wait = null;
     ws.onopen = () => {
-      opened = true;
-      socket = ws;
-      statusDot.classList.add("connected");
-      reconnectMs = 1000;
-      reportStreaming();
+      wait = setTimeout(() => ws.close(), HELLO_MS);
     };
     ws.onmessage = (event) => {
       let msg;
       try {
         msg = JSON.parse(event.data);
       } catch {
-        return;
+        msg = null;
       }
-      handle(msg);
+      if (!opened) {
+        if (!msg || msg.type !== "style") return ws.close();
+        clearTimeout(wait);
+        opened = true;
+        socket = ws;
+        statusDot.classList.add("connected");
+        reconnectMs = 1000;
+        reportStreaming();
+      }
+      if (msg) handle(msg);
     };
     ws.onclose = () => {
+      clearTimeout(wait);
       if (socket === ws) socket = null;
       statusDot.classList.remove("connected");
       // The song may change while disconnected: drop its bubbles and banner; a reconnect starts fresh
