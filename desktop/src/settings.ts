@@ -35,8 +35,8 @@ export interface Settings {
   seChannel: string;
   /** StreamElements JWT: dashboard, Account, Channels, Show secrets */
   seJwt: string;
-  /** "streamling", "nightbot" or "whatsnowplaying": that app's own file or folder; "none": `nowPlayingFile` */
-  nowPlayingPreset: "streamling" | "nightbot" | "whatsnowplaying" | "none";
+  /** "streamling", "nightbot", "whatsnowplaying" or "virtualdj": that app's own file or folder; "none": `nowPlayingFile` */
+  nowPlayingPreset: "streamling" | "nightbot" | "whatsnowplaying" | "virtualdj" | "none";
   /** Text file another app writes the song to, from the file picker */
   nowPlayingFile: string;
   /** Its line: "Artist - Title", or the title alone */
@@ -413,7 +413,7 @@ export function sanitize(s: Settings): Settings {
   return {
     ...s,
     songSource: oneOf(s.songSource, ["streamersonglist", "streamelements", "nowplaying"] as const, "streamersonglist"),
-    nowPlayingPreset: oneOf(s.nowPlayingPreset, ["streamling", "nightbot", "whatsnowplaying", "none"] as const, "streamling"),
+    nowPlayingPreset: oneOf(s.nowPlayingPreset, ["streamling", "nightbot", "whatsnowplaying", "virtualdj", "none"] as const, "streamling"),
     nowPlayingFormat: oneOf(s.nowPlayingFormat, ["artist-title", "title"] as const, "artist-title"),
     nowPlayingFile: s.nowPlayingFile.trim(),
     tokenKind: oneOf(s.tokenKind, ["oauth", "streamer", "user", "bearer"] as const, "streamer"),
@@ -600,7 +600,7 @@ export function toServerEnv(
     BUBBLEFACTS_LOG_DIR: paths.logDir,
     NODE_ENV: "production",
   };
-  // The system's Documents, for the presets (Streamling, Nightbot, What's Now Playing): tried before the home folder's
+  // The system's Documents, for the presets (Streamling, Nightbot, What's Now Playing, VirtualDJ): tried before the home folder's
   if (paths.documentsDir) env.BUBBLEFACTS_DOCUMENTS_DIR = paths.documentsDir;
   if (s.songSource === "streamelements") {
     Object.assign(env, { SONG_SOURCE: "streamelements", SE_JWT: s.seJwt });
@@ -616,6 +616,9 @@ export function toServerEnv(
     } else if (s.nowPlayingPreset === "whatsnowplaying") {
       // Known file, written as "Artist - Title" unless the streamer changed its template
       Object.assign(env, { NOW_PLAYING_PRESET: "whatsnowplaying", NOW_PLAYING_FORMAT: "artist-title" });
+    } else if (s.nowPlayingPreset === "virtualdj") {
+      // Known file: VirtualDJ's history, whose last line is the song on now
+      Object.assign(env, { NOW_PLAYING_PRESET: "virtualdj", NOW_PLAYING_FORMAT: "tracklist" });
     } else {
       Object.assign(env, { NOW_PLAYING_PRESET: "none", NOW_PLAYING_FILE: s.nowPlayingFile, NOW_PLAYING_FORMAT: s.nowPlayingFormat });
     }

@@ -124,6 +124,24 @@ describe("parseNowPlaying with a YouTube title", () => {
   });
 });
 
+describe("parseNowPlaying with a VirtualDJ tracklist", () => {
+  const read = (text: string) => parseNowPlaying(text, "tracklist");
+
+  it("reads the last song line, its time left off, as Artist - Title", () => {
+    expect(read(fs.readFileSync(path.join(SAMPLES, "virtualdj-tracklist.txt"), "utf8"))).toEqual({ artist: "Juniper Reyes", title: "Copper Moon - Live at the Pier" });
+    expect(read("21:02:45 : Marlow Finch - Harbor Lights\n")).toEqual({ artist: "Marlow Finch", title: "Harbor Lights" });
+    // tracklistFormat without the time
+    expect(read("Marlow Finch - Harbor Lights\n")).toEqual({ artist: "Marlow Finch", title: "Harbor Lights" });
+    expect(read("21:02 : Harbor Lights\n")).toEqual({ artist: "Unknown", title: "Harbor Lights" });
+  });
+
+  it("has no song when a new day's header comes after the last song, or the file is only a header", () => {
+    expect(read(fs.readFileSync(path.join(SAMPLES, "virtualdj-tracklist-new-day.txt"), "utf8"))).toBeNull();
+    expect(read("VirtualDJ History 2026/12/08\n------------------------------\n")).toBeNull();
+    expect(read("")).toBeNull();
+  });
+});
+
 describe("newestTextFile", () => {
   it("is null for a missing folder and an empty one", async () => {
     expect(await newestTextFile(path.join(dir, "no-such-folder"))).toBeNull();
@@ -389,6 +407,30 @@ describe("NowPlayingFileSource", () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(error.mock.calls[0][0]).toMatch(/is a folder, not a file/);
     error.mockRestore();
+  });
+
+  it("follows VirtualDJ's growing tracklist by its last line, however long the file gets", async () => {
+    const { src, changes, settle } = source("tracklist");
+    write("virtualdj-tracklist.txt");
+    await settle();
+    expect(shown(src)).toMatchObject({ artist: "Juniper Reyes", title: "Copper Moon - Live at the Pier" });
+    // A long night: many KB of earlier songs, then the new one appended
+    const earlier = Array.from({ length: 400 }, (_, i) => `20:${String(i % 60).padStart(2, "0")} : Marlow Finch - Harbor Lights ${i}`).join("\r\n");
+    fs.writeFileSync(file, `VirtualDJ History 2026/12/08\r\n${earlier}\r\n22:10 : Okafor Lane - Paper Satellites\r\n`);
+    expect(fs.statSync(file).size).toBeGreaterThan(8192);
+    await settle();
+    expect(shown(src)).toMatchObject({ artist: "Okafor Lane", title: "Paper Satellites" });
+    expect(changes).toHaveLength(2);
+  });
+
+  it("reads the end of a long UTF-16 tracklist", async () => {
+    const { src, settle } = source("tracklist");
+    const lines = Array.from({ length: 300 }, (_, i) => `20:00 : Marlow Finch - Harbor Lights ${i}`).join("\r\n");
+    const text = `${lines}\r\n22:10 : Okafor Lane - Paper Satellites\r\n`;
+    fs.writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
+    expect(fs.statSync(file).size).toBeGreaterThan(8192);
+    await settle();
+    expect(shown(src)).toMatchObject({ artist: "Okafor Lane", title: "Paper Satellites" });
   });
 
   it("polls every 2 seconds and has no events or token", () => {

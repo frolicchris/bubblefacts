@@ -68,8 +68,10 @@ export const NOW_PLAYING_PRESETS = {
   nightbot: { name: "Nightbot", folder: ["Nightbot"], file: "", format: "youtube-title" },
   // " Artist - Title", UTF-8, or " Title" alone: its defaults (What's Now Playing's config.py, basic-plain.txt)
   whatsnowplaying: { name: "What's Now Playing", folder: ["WhatsNowPlaying"], file: "now-playing.txt", format: "artist-title" },
+  // Its history, one "21:05 : Artist - Title" line per song, newest last; VirtualDJ has no now-playing file of its own (#630)
+  virtualdj: { name: "VirtualDJ", folder: ["VirtualDJ", "History"], file: "tracklist.txt", format: "tracklist" },
 } as const;
-const nowPlayingPreset = oneOf("NOW_PLAYING_PRESET", ["none", "streamling", "nightbot", "whatsnowplaying"] as const, "none");
+const nowPlayingPreset = oneOf("NOW_PLAYING_PRESET", ["none", "streamling", "nightbot", "whatsnowplaying", "virtualdj"] as const, "none");
 
 // Relative to the preset's folder (else the overlay folder); full paths and ~/ as written
 function nowPlayingFile(): string {
@@ -167,10 +169,10 @@ export const config = {
   nowPlayingPreset,
   nowPlayingFile: nowPlayingFile(),
   nowPlayingFolder: nowPlayingFolder(),
-  // "Artist - Title", the whole line, or a YouTube title as Nightbot writes it
+  // "Artist - Title", the whole line, a YouTube title as Nightbot writes it, or a tracklist's last line as VirtualDJ writes it
   nowPlayingFormat: oneOf(
     "NOW_PLAYING_FORMAT",
-    ["artist-title", "title", "youtube-title"] as const,
+    ["artist-title", "title", "youtube-title", "tracklist"] as const,
     nowPlayingPreset === "none" ? "artist-title" : NOW_PLAYING_PRESETS[nowPlayingPreset].format
   ),
 

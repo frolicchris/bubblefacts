@@ -145,6 +145,9 @@ describe("beta test reports", () => {
     expect(fields.source).toBe("Now playing file (Nightbot)");
     const wnp = decode(betaReportUrl({ version, build: version, systemVersion: "15.3.0", songSource: "nowplaying", nowPlayingPreset: "whatsnowplaying", logLines: ["x"], secrets: [] }));
     expect(wnp.source).toBe("Now playing file (What's Now Playing)");
+    const vdj = decode(betaReportUrl({ version, build: version, systemVersion: "15.3.0", songSource: "nowplaying", nowPlayingPreset: "virtualdj", logLines: ["x"], secrets: [] }));
+    expect(options("source")).toContain(vdj.source);
+    expect(vdj.source).toBe("Now playing file (VirtualDJ)");
     const other = decode(betaReportUrl({ version, build: version, systemVersion: "15.3.0", songSource: "nowplaying", nowPlayingPreset: "streamling", logLines: ["x"], secrets: [] }));
     expect(other.source).toBe("Now playing file");
   });

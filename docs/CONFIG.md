@@ -78,8 +78,8 @@ show. BubbleFacts can follow that file instead of a request queue. Set
 | Setting | Default | What it does |
 |---|---|---|
 | `NOW_PLAYING_FILE` | *required with a now playing file* | The text file to follow. A full path, or with a preset just the file's name. |
-| `NOW_PLAYING_FORMAT` | `artist-title` (`youtube-title` with the Streamling or Nightbot preset) | How the line reads: `artist-title` for "Artist - Title", `title` for the title alone, or `youtube-title` for a YouTube video's title such as "Artist - Song (Official Video)". |
-| `NOW_PLAYING_PRESET` | *none* | `streamling` reads Streamling's `Documents\streamling\livetext\nowplaying-minimal.txt` (Windows); `nightbot` reads the newest `.txt` in `Documents/Nightbot` (Windows and Mac). Both read the line as a YouTube title. `whatsnowplaying` reads What's Now Playing's `Documents/WhatsNowPlaying/now-playing.txt` (Windows, Mac and Linux) as "Artist - Title". Either way `NOW_PLAYING_FILE` can stay empty. If your Documents folder lives in OneDrive, the preset looks there when the usual `Documents` folder doesn't have the app's folder. |
+| `NOW_PLAYING_FORMAT` | `artist-title` (`youtube-title` with the Streamling or Nightbot preset, `tracklist` with VirtualDJ's) | How the line reads: `artist-title` for "Artist - Title", `title` for the title alone, `youtube-title` for a YouTube video's title such as "Artist - Song (Official Video)", or `tracklist` for a growing list whose last line is the song, like VirtualDJ's "21:05 : Artist - Title". |
+| `NOW_PLAYING_PRESET` | *none* | `streamling` reads Streamling's `Documents\streamling\livetext\nowplaying-minimal.txt` (Windows); `nightbot` reads the newest `.txt` in `Documents/Nightbot` (Windows and Mac). Both read the line as a YouTube title. `whatsnowplaying` reads What's Now Playing's `Documents/WhatsNowPlaying/now-playing.txt` (Windows, Mac and Linux) as "Artist - Title". `virtualdj` reads the last song in VirtualDJ's `Documents/VirtualDJ/History/tracklist.txt` (Windows and Mac). Either way `NOW_PLAYING_FILE` can stay empty. If your Documents folder lives in OneDrive, the preset looks there when the usual `Documents` folder doesn't have the app's folder. |
 
 Good to know:
 
@@ -88,6 +88,7 @@ Good to know:
 - The file says nothing about who asked or how long the song is, so facts built from those don't appear. Neither do live learns.
 - The line is read every 2 seconds. A new song shows once two checks in a row agree, so expect about 2 to 4 seconds.
 - The `whatsnowplaying` preset expects What's Now Playing's own settings: its usual file name, and its usual Text Template (`basic-plain.txt`), which writes "Artist - Title". If you changed either, leave the preset out and set `NOW_PLAYING_FILE` and `NOW_PLAYING_FORMAT` yourself.
+- The `virtualdj` preset reads VirtualDJ's history, as it comes: one "21:05 : Artist - Title" line per song. VirtualDJ adds a song once it has played for its `historyDelay` (45 seconds unless changed), so facts start then. Lower `historyDelay` in VirtualDJ's Options for sooner bubbles. If you changed `tracklistFormat`, keep each song on its own line as "Artist - Title".
 - Nightbot's file is written by its desktop app, so the app has to be running while you play. Nightbot's own docs don't name the file or its line, so BubbleFacts takes the newest `.txt` in the folder and drops a trailing "requested by ..." or "added by ...".
 - A line with a title and no artist (a YouTube title like "Song - Official Music Video") gets an artist only when MusicBrainz knows exactly one artist with a recording of that title. Common titles stay without one. Such a song shows basic facts from the databases, no AI captions.
 
