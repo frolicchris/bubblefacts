@@ -1750,9 +1750,10 @@ own facts, live learns, originals, and tagged custom facts mixed in by
 **Redone when it may be stale.** An entry records the rules version, the
 article and the revision it read (`settledRevision`: the newest version at
 least 72 hours old, which is what `wikiExtract` reads), the model that wrote
-it, and when. Raise `PREPARED_RULES_VERSION` with any change that would write
-different facts: entries from other rules are dropped when the file is read,
-and never shown. An entry over 30 days old is prepared again. The preparer
+it, and when. Raise `PREPARED_RULES_VERSION` in any release that would write
+different facts, once per release (docs/RELEASING.md checks it before
+tagging): entries from other rules are dropped when the file is read, and
+never shown. An entry over 30 days old is prepared again. The preparer
 checks an entry's article for a newer settled revision once a week, one small
 request, and prepares the song again when it changed.
 
