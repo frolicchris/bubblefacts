@@ -17,7 +17,8 @@ import { WrongKeyListener } from "./handsfree";
 import { CHANGELOG_URL, readWhatsNew, WhatsNew, whatsNewOnStart } from "./whats-new";
 import { presetFoldersShown } from "./now-playing-folder";
 import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, wrongFactUrl } from "./reports";
-import { errorDetail, plainError, PlainOptions } from "./plain-errors";
+import { errorDetail, plainError, PlainOptions, plainWithDetail } from "./plain-errors";
+import { pullOllamaModel, PullStalled } from "./ollama-pull";
 import { buildInfo, versionLabel } from "./build";
 import { writeFileAtomic } from "./atomic-write";
 import { autostartEntry } from "./autostart";
@@ -315,8 +316,13 @@ async function ensureOllamaModel(): Promise<void> {
     const names = (tags.models ?? []).flatMap((m) => [m.name, m.model]).filter(Boolean) as string[];
     if (names.some((n) => n === model || n === `${model}:latest`)) return tell(null);
     tell({ pulling: model });
-    const res = await fetch(`${base}/api/pull`, { method: "POST", body: JSON.stringify({ model, stream: false }) });
-    if (!res.ok) throw new Error(`Ollama couldn't download "${model}". Check the model name in Settings, under General, then Advanced.`, { cause: `HTTP ${res.status}` });
+    try {
+      await pullOllamaModel(base, model);
+    } catch (err) {
+      if (err instanceof PullStalled) throw plainWithDetail(`Ollama stopped downloading "${model}". Check your internet connection, then click Try again.`, err.message);
+      if ((err as Error)?.name === "TypeError") throw err;
+      throw plainWithDetail(`Ollama couldn't download "${model}". Check the model name in Settings, under General, then Advanced.`, String((err as Error)?.cause ?? (err as Error)?.message));
+    }
     tell(null);
     startServer();
   } catch (err) {
