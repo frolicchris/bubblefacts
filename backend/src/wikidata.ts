@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { setCapped } from "./capped-map";
 import { MAX_FACT_CHARS } from "./fact-limits";
 import { namesLoosely } from "./grounding/relevance";
 import { artistNames, mentionsName, normalizeTitle, resolveGameAndTrack } from "./grounding/titles";
@@ -42,6 +43,8 @@ function namesArtist(text: string, names: string[]): boolean {
   return names.some((n) => new RegExp(`(^|[^\\p{Script=Latin}\\p{N}])${escapeRe(n)}($|[^\\p{Script=Latin}\\p{N}])`, "u").test(t));
 }
 const NEGATIVE_TTL_MS = 30 * 60 * 1000; // ms an empty result stays cached
+const MAX_KEPT = 2000;      // songs, artists or people per session map; oldest go first, costing only a repeat lookup
+const MAX_ITEMS_KEPT = 500; // article items: whole entities, so fewer (#632)
 
 export interface Entity {
   id: string;
@@ -268,7 +271,7 @@ export async function wikidataFacts(song: SSLSong): Promise<string[]> {
     }
     if (!id) {
       console.log(`[Wikidata] No song item for "${title}" by ${game}`);
-      cache.set(key, { facts: [], at: Date.now() });
+      setCapped(cache, key, { facts: [], at: Date.now() }, MAX_KEPT);
       return [];
     }
     const item = (await get<{ entities?: Record<string, Entity & { sitelinks?: { enwiki?: { title?: string } } }> }>({
@@ -286,7 +289,7 @@ export async function wikidataFacts(song: SSLSong): Promise<string[]> {
     const labels = await entities([...new Set(refs)].slice(0, 50), "labels|descriptions");
     const facts = factsFromEntity(item, labels, title, box, album);
     console.log(`[Wikidata] "${title}" -> ${id}${page ? ` (${box ? "checked against" : "no song infobox in"} "${page}")` : ""}: ${facts.length} facts`);
-    cache.set(key, { facts, at: Date.now() });
+    setCapped(cache, key, { facts, at: Date.now() }, MAX_KEPT);
     return facts;
   } catch (err) {
     // Not cached: Wikidata may just be slow right now
@@ -379,7 +382,7 @@ export async function artistFacts(name: string): Promise<string[]> {
     const item = pickArtistOrGame(search.search ?? [], want);
     if (!item) {
       console.log(`[Wikidata] No artist or game item for "${clean}"`);
-      artistCache.set(want, { facts: [], at: Date.now() });
+      setCapped(artistCache, want, { facts: [], at: Date.now() }, MAX_KEPT);
       return [];
     }
     const e = (await entities([item.id], "claims|labels|descriptions", "en|mul"))[item.id];
@@ -387,7 +390,7 @@ export async function artistFacts(name: string): Promise<string[]> {
     const labels = await entities([...new Set(refs)].slice(0, 50), "labels", "en|mul");
     const facts = artistFactsFromEntity({ ...e, descriptions: { en: { value: item.description ?? "" } } }, labels);
     console.log(`[Wikidata] "${clean}" -> ${item.id}: ${facts.length} facts about the artist or game`);
-    artistCache.set(want, { facts, at: Date.now() });
+    setCapped(artistCache, want, { facts, at: Date.now() }, MAX_KEPT);
     return facts;
   } catch (err) {
     console.warn(`[Wikidata] Artist lookup failed for "${clean}": ${err instanceof Error ? err.message : err}`);
@@ -532,7 +535,7 @@ async function pageItem(page: string): Promise<{ entity: Entity | null; labels: 
   const refs = entity ? ["P31", "P175", "P361", "P136", "P19", "P740", "P264"].flatMap((p) => itemIds(entity, p)) : [];
   const labels = await entities([...new Set(refs)].slice(0, 50), "labels|descriptions", "en|mul");
   const found = { entity, labels, at: Date.now() };
-  pageItemCache.set(page, found);
+  setCapped(pageItemCache, page, found, MAX_ITEMS_KEPT);
   return found;
 }
 
@@ -754,7 +757,7 @@ export async function personItem(name: string): Promise<Person | null> {
   const famous = !!entity && (!picked?.bySurname || Object.keys(entity.sitelinks ?? {}).length >= FAMOUS_SITELINKS);
   if (picked && entity && famous) person = personFrom(entity, picked.hit.description ?? "", picked.hit.label || name);
   console.log(`[Wikidata] "${name}" ${person ? `is ${person.label} (${person.id}${person.historic ? ", a composer of the past" : person.composer ? ", a composer" : ""}${person.classicalPerformer ? ", a classical performer" : ""})` : "is no composer or classical performer"}`);
-  personCache.set(want, { person, at: Date.now() });
+  setCapped(personCache, want, { person, at: Date.now() }, MAX_KEPT);
   return person;
 }
 
