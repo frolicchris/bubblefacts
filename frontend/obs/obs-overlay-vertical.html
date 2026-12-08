@@ -4,6 +4,8 @@
 <html lang="en" data-layout="vertical">
 <head>
   <meta charset="UTF-8">
+  <!-- Only this folder's script runs. Styles, images and the server's address stay open: a Style may use them -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>BubbleFacts Vertical</title>
   <link rel="stylesheet" href="obs-overlay.css">
 </head>

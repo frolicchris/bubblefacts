@@ -10,6 +10,8 @@ export function redact(text: string, secrets: string[]): string {
   for (const s of secrets) out = out.split(s).join("[removed]");
   return out
     .replace(/\b(sk-ant-[A-Za-z0-9_-]{10,}|gsk_[A-Za-z0-9]{10,})\b/g, "[removed]")
+    // A JWT (StreamElements' token), saved or not: base64 JSON, so it starts "eyJ"
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?/g, "[removed]")
     .replace(/(Authorization:\s*\w+\s+)\S+/gi, "$1[removed]")
     // Paths in errors: the folder after Users or home is the account name
     .replace(/([/\\](?:Users|home)[/\\])[^/\\\s"']+/gi, "$1[removed]");

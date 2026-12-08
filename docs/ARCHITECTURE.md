@@ -2267,6 +2267,10 @@ usability check and a GUI check with real streamers.
   The overlay treats both as "local" and connects to the fixed `SERVER`
   address; checking only for `file:` sent it to a server named "absolute".
   `overlay-connection.test.ts` runs the real script under both addresses.
+- **The overlay's Content-Security-Policy only limits scripts** to the page's
+  own. Styles, images and the server's address stay open: a Style may use
+  them, and a Local File's `'self'` is OBS's `http://absolute`, which only a
+  real OBS shows.
 - **Load the overlay as a Local File.** A URL source that fails when OBS starts
   never retries; a local file always loads and keeps reconnecting on its own,
   every 1 to 4 seconds (`MAX_RECONNECT_MS`), so OBS picks the app up within a

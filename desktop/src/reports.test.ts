@@ -15,6 +15,11 @@ describe("redact", () => {
     expect(out).not.toMatch(/my-ssl-token-123|sk-ant-abc|gsk_abc|abc\.def\.ghi/);
     expect(out).toContain("Authorization: Bearer [removed]");
   });
+
+  it("removes a token shaped like a StreamElements one even when it isn't saved", () => {
+    const out = redact("old token eyJhbGciOiJIUzI1NiJ9.eyJjaGFubmVsIjoiMSJ9.c2lnbmF0dXJl in the log", []);
+    expect(out).toBe("old token [removed] in the log");
+  });
 });
 
 describe("redact account names", () => {
