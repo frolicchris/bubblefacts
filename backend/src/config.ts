@@ -210,6 +210,8 @@ export const config = {
   anthropicApiKey: aiProvider === "anthropic" ? requireEnv("ANTHROPIC_API_KEY") : "",
   // No temperature: Anthropic's API (2026-10-21) rejects it
   anthropicModel: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
+  // The SDK's own default is 10 minutes, tried three times: far past the end of a song
+  anthropicTimeoutMs: intEnv("ANTHROPIC_TIMEOUT_MS", 30000, 1000, 600000),
 
   // --- Finding and checking against the song's article ---
   factVerification: oneOf("FACT_VERIFICATION", ["on", "off"] as const, "on") === "on",

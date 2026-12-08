@@ -27,12 +27,14 @@ export const builtinState = (): Readonly<typeof builtinInfo> & { othersCpu: numb
 export const SYSTEM_PROMPT =
   "You write short trivia captions for a live music stream. You use only the reference text you are given, and you follow the instructions exactly.";
 
+const ANTHROPIC_RETRIES = 1;
 let anthropic: import("@anthropic-ai/sdk").default | undefined;
 
 async function askAnthropic(prompt: string): Promise<string> {
   if (!anthropic) {
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
-    anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+    // One retry: the SDK retries an overloaded or failing API after a short wait, still inside a song
+    anthropic = new Anthropic({ apiKey: config.anthropicApiKey, timeout: config.anthropicTimeoutMs, maxRetries: ANTHROPIC_RETRIES });
   }
   const res = await anthropic.messages.create({
     model: config.anthropicModel,
