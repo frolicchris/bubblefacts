@@ -1,4 +1,10 @@
 {
+  "2.4.0-beta.1": [
+    "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
+    "Fewer misleading facts, and a song played again gets facts it hasn't shown.",
+    "Your own facts are kept in their own file, apart from your settings.",
+    "A safer OBS overlay: it runs only its own script and checks it reached BubbleFacts."
+  ],
   "2.3.0": [
     "Share a look: import a Style file another musician or DJ made, save your own, or pick one of three ready-made Styles.",
     "One-click setup for What's Now Playing, the free DJ track app.",

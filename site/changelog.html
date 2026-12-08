@@ -54,6 +54,21 @@
         <h1>What's new</h1>
         <p class="section-intro">What changed in each version. The full notes for every release are on <a href="https://github.com/frolicchris/bubblefacts/releases">GitHub</a>.</p>
 
+        <article class="rpg release" aria-labelledby="v2-4-beta1">
+          <h2 id="v2-4-beta1">Version 2.4.0-beta.1 <span class="tag">Beta, December 8, 2026</span></h2>
+          <p>Bubbles that fit any canvas, fewer misleading facts, and a safer overlay. A beta: please tell us what you find.</p>
+          <ul>
+            <li>New: <span class="ui">Canvas size</span> under <span class="ui">Settings</span>, <span class="ui">Bubbles</span>, and <span class="ui">Vertical canvas size</span> under <span class="ui">Vertical stream</span>. On a canvas that isn't 16:9, like 1440 by 1080, bubbles fit it and none run off the edge. At the usual sizes nothing changes.</li>
+            <li>Improved: a song you play again in the same stream gets facts it hasn't shown yet.</li>
+            <li>Improved: fewer misleading facts. No video game facts for a film's music, no writers named when an article runs two names together, "was self-released" instead of naming that as a label, and a Grammy Hall of Fame induction credited to the recording, not the artist.</li>
+            <li>Improved: your own facts are kept in their own file, apart from your settings. The first start moves them there, with a backup first. The boxes in Settings work as before.</li>
+            <li>Improved: if you use <span class="ui">Prepare my songs</span>, your songs are prepared again under the new fact rules. It runs by itself in the background.</li>
+            <li>Improved: the help text under each setting is a little larger on every screen.</li>
+            <li>Security: the OBS overlay runs only its own script, and it checks that it reached BubbleFacts before showing anything. Problem reports leave out sign-in tokens.</li>
+            <li>Fixed: big bubbles at the left of the screen no longer run off the right edge.</li>
+          </ul>
+        </article>
+
         <article class="rpg release" aria-labelledby="v2-3">
           <h2 id="v2-3">Version 2.3.0 <span class="tag">November 22, 2026</span></h2>
           <p>Share your look, share what's playing and what's next with other apps, set up DJ track apps in one click, and a tidier Settings. Everything from the three 2.3 betas, tested on live streams.</p>
