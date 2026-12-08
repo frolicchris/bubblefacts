@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    # Dependabot both opened the pull request and made this run (not a commit someone added to its branch)
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -21,9 +22,11 @@ jobs:
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # Electron and electron-builder are development packages but ship in the app: never by themselves
       - name: Turn on auto-merge for a dev-tool or action patch update
         if: >-
           steps.meta.outputs.update-type == 'version-update:semver-patch' &&
+          !contains(steps.meta.outputs.dependency-names, 'electron') &&
           (steps.meta.outputs.dependency-type == 'direct:development' ||
            steps.meta.outputs.package-ecosystem == 'github_actions' || steps.meta.outputs.package-ecosystem == 'github-actions')
         env:
