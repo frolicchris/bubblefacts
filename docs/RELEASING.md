@@ -154,6 +154,14 @@ playing, sign-in or rate limits. Note what you checked in the release
 pull request, and file an issue for anything that touches what the app
 reads.
 
+**Before tagging, check the prepared-facts rules version.** If anything
+that decides which facts get written changed since the last release (the
+prompt, screening, ranking, the content standard, which sources are
+read), `PREPARED_RULES_VERSION` in `backend/src/prepared-facts.ts` must be
+higher than in the last release. Otherwise songs prepared ahead keep facts
+screened under the old rules for up to 30 days. Raise it once per release,
+not once per pull request: each raise prepares every saved song again.
+
 1. The version was set with `npm run bump` (above) and matches the tag, and
    `desktop/renderer/whats-new.json` has that version's two to four
    highlights (plain words, like the changelog's top lines), added before
