@@ -191,9 +191,10 @@ describe("Settings", () => {
     expect(settings).toContain("Unchecked, it still shows when you go live in OBS, and again after 20 minutes without facts.");
   });
 
-  it("sets its help text at 14px and keeps the Save bar on screen", () => {
+  it("sets its help text at 14px, as everywhere, and keeps the Save bar on screen", () => {
     const css = read("app.css");
-    expect(css).toMatch(/#settings-form \.fine, #settings-form \.hint \{ font-size: 14px; \}/);
+    expect(css).toMatch(/^\.fine, \.hint \{ color: var\(--muted\); font-size: 14px; \}/m);
+    expect(css).not.toMatch(/\.(?:fine|hint)[^{]*\{[^}]*font-size: 13px/);
     expect(settings).toMatch(/<div class="nav-buttons save-bar">\s*<span id="settings-result"/);
     const bar = css.slice(css.indexOf(".save-bar {"), css.indexOf("}", css.indexOf(".save-bar {")));
     expect(bar).toContain("position: sticky; bottom: 0;");

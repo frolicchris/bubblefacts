@@ -1105,8 +1105,15 @@ function setAboutPanel(): void {
  */
 async function unlockSecretsOnceWindowIsUp(): Promise<void> {
   await new Promise<void>((resolve) => {
-    ipcMain.once("unlock-secrets" satisfies TellChannel, () => resolve());
-    setTimeout(resolve, UNLOCK_WAIT_FALLBACK_MS);
+    const fallback = setTimeout(() => {
+      // The log is how a "the window never opened" report gets explained
+      console.warn(`[App] The window didn't say it was up within ${UNLOCK_WAIT_FALLBACK_MS / 1000} seconds: reading the saved sign-in anyway.`);
+      resolve();
+    }, UNLOCK_WAIT_FALLBACK_MS);
+    ipcMain.once("unlock-secrets" satisfies TellChannel, () => {
+      clearTimeout(fallback);
+      resolve();
+    });
   });
   settings = unlockSecrets(settings);
   send("state", state());
