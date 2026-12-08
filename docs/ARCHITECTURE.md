@@ -336,7 +336,7 @@ sign-ins and the built-in AI. Its design decisions are in
    claims, opinions, talk about the video, commentary about the source, length
    and near-repeats of recent facts.
    Words in quotation marks must be in the source exactly and run to twelve
-   words at most (`alteredQuote`). A caption opening with "He" or "She" is
+   words at most (`alteredQuote`); "&" and "and" count as the same word. A caption opening with "He" or "She" is
    dropped: a viewer can't tell who. Music terms get a few fixed plain words
    (`explainMusicTerms`), never the model's own explanation.
    A caption must also stand alone (`leftBehindReferent`): "for the first of
@@ -405,7 +405,8 @@ sign-ins and the built-in AI. Its design decisions are in
    must come with the chart's name (`unnamedReference`): the caption that
    named them may have been dropped. A hedge ("may have", "reportedly") in
    every sentence a caption retells must stay, unless it sits inside
-   someone's quote (`droppedHedge`). A year must be in the sentence the
+   someone's quote or a title: the article's own, or a capitalized word
+   mid-sentence ("the album Possibly Maybe") (`droppedHedge`). A year must be in the sentence the
    caption retells, a closely related one, or the one just before or after,
    and in the clause it retells when a semicolon splits that sentence
    (`misplacedYear`: the 1805 premiere told as the date of an 1807 encore).
