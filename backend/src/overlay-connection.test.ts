@@ -5,7 +5,8 @@ import vm from "vm";
 // The overlay script, run on a stand-in page: where it connects, what it shows and sends
 const SCRIPT = fs.readFileSync(path.resolve(__dirname, "../../frontend/obs/obs-overlay.js"), "utf8");
 
-function connectionsFrom(href: string, failFirst = 0): string[] {
+/** `strangers`: how many of the first connections open but aren't BubbleFacts' ("talks": another app's message; "silent": nothing) */
+function connectionsFrom(href: string, failFirst = 0, strangers: { count: number; kind: "talks" | "silent" } = { count: 0, kind: "silent" }): string[] {
   const url = new URL(href);
   const urls: string[] = [];
   const timers: Array<() => void> = [];
@@ -14,13 +15,21 @@ function connectionsFrom(href: string, failFirst = 0): string[] {
     onopen?: () => void;
     onclose?: () => void;
     onerror?: () => void;
-    onmessage?: () => void;
+    onmessage?: (e: { data: string }) => void;
     constructor(target: string) {
       urls.push(target);
       // Refuse the first few, like ports nothing listens on
       if (urls.length <= failFirst) timers.push(() => this.onclose?.());
+      // Then another app's server: it accepts the connection, and closes it when asked
+      else if (urls.length <= failFirst + strangers.count)
+        timers.push(() => {
+          this.onopen?.();
+          if (strangers.kind === "talks") this.onmessage?.({ data: JSON.stringify({ type: "hot-reload" }) });
+        });
     }
-    close() {}
+    closed = false;
+    // Closes once, as a browser's: a second close() fires nothing
+    close() { if (!this.closed) timers.push(() => this.onclose?.()); this.closed = true; }
   }
   vm.runInNewContext(SCRIPT, {
     location: { href, protocol: url.protocol, hostname: url.hostname, host: url.host, search: url.search },
@@ -49,6 +58,13 @@ describe("where the overlay connects", () => {
   it("follows the server when the app had to move to another port", () => {
     const urls = connectionsFrom("http://absolute/Users/jane/BubbleFacts.html", 2);
     expect(urls.slice(0, 3)).toEqual(["ws://127.0.0.1:3000/ws", "ws://127.0.0.1:3001/ws", "ws://127.0.0.1:3002/ws"]);
+  });
+
+  it("moves on from another app's server on the port, whether it talks or says nothing", () => {
+    for (const kind of ["talks", "silent"] as const) {
+      const urls = connectionsFrom("http://absolute/Users/jane/BubbleFacts.html", 0, { count: 1, kind });
+      expect(urls.slice(0, 2)).toEqual(["ws://127.0.0.1:3000/ws", "ws://127.0.0.1:3001/ws"]);
+    }
   });
 
   it("uses the page's own server when loaded from a URL", () => {
@@ -111,6 +127,8 @@ function overlay(layout = "") {
   /** Fires only the timers already waiting: each fact's turn, in order, before any bubble's time runs out */
   const step = (n: number) => timers.splice(0, n).forEach((t) => t.fn());
   socket.onopen?.();
+  // The server's first message, as on every connection
+  send({ type: "style" });
   send({ type: "new_song", song });
   // The Now Playing banner's timers: out of the way, so `step` reaches the bubbles
   run();
@@ -461,7 +479,8 @@ function inObs(obs?: { getStatus?: (cb: (s: unknown) => void) => void }) {
     requestAnimationFrame: (fn: () => void) => fn(),
     console,
   });
-  const open = () => { socket.readyState = 1; socket.onopen?.(); };
+  // Open, and the server's first message, as on every connection
+  const open = () => { socket.readyState = 1; socket.onopen?.(); socket.onmessage?.({ data: JSON.stringify({ type: "style" }) }); };
   const fire = (name: string) => (listeners[name] ?? []).forEach((fn) => fn());
   const receive = (msg: object) => socket.onmessage?.({ data: JSON.stringify(msg) });
   const run = () => { while (timers.length) timers.shift()!(); };
