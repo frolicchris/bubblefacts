@@ -195,6 +195,15 @@ describe("artistGoodFromEntity", () => {
       "Mara Quillon was made a Knight of the Order of Ashford.",
     ]);
   });
+
+  it("credits a hall of fame for recordings to a recording, not the artist", () => {
+    const halls = { ...labels, Q11: item("Q11", "Grammy Hall of Fame"), Q12: item("Q12", "Latin Grammy Hall of Fame") };
+    const singer: Entity = { ...item("Q0", "Mara Quillon"), claims: { P166: refs("Q11", "Q12") } };
+    expect(artistGoodFromEntity(singer, halls)).toEqual([
+      "A recording by Mara Quillon was inducted into the Grammy Hall of Fame.",
+      "A recording by Mara Quillon was inducted into the Latin Grammy Hall of Fame.",
+    ]);
+  });
 });
 
 describe("what the artist gave ranks with the rest", () => {

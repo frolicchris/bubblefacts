@@ -406,6 +406,9 @@ const MUSICIANS_BODY = /\b(Union|Guild|Federation|Academy)\b/;
 // Benefit shows among the events someone took part in
 const BENEFIT_SHOW = /\b(Aid|Benefit|Telethon)\b|^(?:The )?Concert for\b/i;
 
+// Halls of fame for recordings, not people: an artist's item lists one of their recordings' inductions
+const RECORDING_HALL = /\bGrammy Hall of Fame\b/;
+
 const withArticle = (s: string) => `${/^[AEIOU]/.test(s) ? "an" : "a"} ${s}`;
 
 /**
@@ -425,7 +428,8 @@ export function artistGoodFromEntity(e: Entity, labels: Record<string, Entity>):
   if (named("P166").some((a) => /^honorary doctor/i.test(a))) facts.push(`${name} received an honorary doctorate.`);
   const awards = named("P166").filter((a) => /^\p{Lu}/u.test(a)).map((a) => a.replace(/^The\s+/, ""));
   for (const a of awards.filter((a) => LIFETIME_HONOR.test(a)).slice(0, 2)) {
-    if (/Hall of Fame/.test(a)) facts.push(`${name} was inducted into the ${a}.`);
+    if (RECORDING_HALL.test(a)) facts.push(`A recording by ${name} was inducted into the ${a}.`);
+    else if (/Hall of Fame/.test(a)) facts.push(`${name} was inducted into the ${a}.`);
     else if (TITLE_HONOR.test(a)) facts.push(`${name} was made ${withArticle(a)}.`);
     else facts.push(`${name} received the ${a}.`);
   }
