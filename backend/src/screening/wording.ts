@@ -92,10 +92,14 @@ const HEDGE =
 export function droppedHedge(fact: string, context: string, cited?: string): string | null {
   if (HEDGE.test(fact) || /\baccording to\b/i.test(fact)) return null;
   const retold = retoldSentences(fact, context, cited);
-  // A hedge inside a quote is the speaker's ("called it "perhaps the first masterpiece"")
-  const unquoted = retold.map((s) => s.replace(/["“][^"”]*["”]/g, ""));
-  if (!unquoted.length || !unquoted.every((s) => HEDGE.test(s))) return null;
-  return HEDGE.exec(unquoted[0])?.[0] ?? null;
+  // A hedge inside a quote is the speaker's ("called it "perhaps the first masterpiece""), and one in the
+  // article's title or capitalized mid-sentence is a title's word ("Perhaps Love", the album Possibly Maybe)
+  const title = context.split("\n")[0].replace(/\s*\([^)]*\)$/, "").trim();
+  const inTitle = title ? new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(title)}(?![\\p{L}\\p{N}])`, "gu") : null;
+  const unquoted = retold.map((s) => (inTitle ? s.replace(inTitle, "") : s).replace(/["“][^"”]*["”]/g, "").trim());
+  const hedgeIn = (s: string) => [...s.matchAll(new RegExp(HEDGE.source, "gi"))].find((m) => m.index === 0 || m[0][0] === m[0][0].toLowerCase())?.[0];
+  if (!unquoted.length || !unquoted.every((s) => hedgeIn(s))) return null;
+  return hedgeIn(unquoted[0]) ?? null;
 }
 
 /**

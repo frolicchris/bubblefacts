@@ -69,8 +69,10 @@ export const plainQuotes = (s: string) => s.replace(/[“”]/g, '"').replace(/[
 
 /** A quote of 3+ words not in the source exactly, or over MAX_QUOTE_WORDS. Shorter ones are titles and nicknames: name checks cover them */
 export function alteredQuote(fact: string, context: string): string | null {
-  const source = plainQuotes(context);
-  for (const m of plainQuotes(fact).matchAll(/"([^"]+)"/g)) {
+  // "&" and "and" are the same word in a title ("Salt & Smoke" quoted from "Salt and Smoke")
+  const plain = (s: string) => plainQuotes(s).replace(/ & /g, " and ");
+  const source = plain(context);
+  for (const m of plain(fact).matchAll(/"([^"]+)"/g)) {
     const words = m[1].replace(/[.,!?;:]+$/, "").trim();
     const count = words.split(" ").length;
     if (count < 3) continue;
