@@ -37,6 +37,8 @@ Every page has the same header, footer and social-preview tags. If you add a
 page or change the menu, update the `<header>` and `<footer>` in every page.
 
 All links between pages are relative, so the site works from any folder.
+`npm run check` fails if a header or footer differs between pages, or if a
+link to a page, file or `#anchor` on the site leads nowhere.
 
 Browsers keep `site.css` and `site.js` for weeks. Every page links them with a
 fingerprint of the file (`site.js?v=…`), so a change reaches returning visitors.
