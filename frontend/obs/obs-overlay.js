@@ -1,7 +1,7 @@
 /* BubbleFacts
  * ====================
  *
- * v2.4.0-beta.2
+ * v2.4.0-beta.3
  *
  *  <https://github.com/frolicchris/bubblefacts>
  *
