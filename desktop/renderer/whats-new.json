@@ -1,4 +1,9 @@
 {
+  "2.4.0-beta.2": [
+    "One-click setup for VirtualDJ, with no helper app, even on the free VirtualDJ.",
+    "Very long streams no longer make BubbleFacts use more and more memory.",
+    "On Mac and Windows, BubbleFacts runs only its own unchanged files."
+  ],
   "2.4.0-beta.1": [
     "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
     "Fewer misleading facts, and a song played again gets facts it hasn't shown.",
