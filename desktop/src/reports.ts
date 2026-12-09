@@ -120,6 +120,8 @@ export function betaReportUrl(opts: { version: string; build: string; systemVers
         ? "Now playing file (Nightbot)"
         : opts.songSource === "nowplaying" && opts.nowPlayingPreset === "whatsnowplaying"
         ? "Now playing file (What's Now Playing)"
+        : opts.songSource === "nowplaying" && opts.nowPlayingPreset === "virtualdj"
+        ? "Now playing file (VirtualDJ)"
         : ({ streamelements: "StreamElements", nowplaying: "Now playing file" } as Record<string, string>)[opts.songSource] ?? "StreamerSongList",
     osversion: `${osName()} ${opts.systemVersion}`,
     log: redact(opts.logLines.slice(-60).join("\n"), opts.secrets),

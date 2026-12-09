@@ -240,6 +240,7 @@
     $("#setup-np-streamling").hidden = preset !== "streamling";
     $("#setup-np-nightbot").hidden = preset !== "nightbot";
     $("#setup-np-whatsnowplaying").hidden = preset !== "whatsnowplaying";
+    $("#setup-np-virtualdj").hidden = preset !== "virtualdj";
     $("#setup-np-other").hidden = preset !== "none";
     $("#setup-np-file").textContent = setupFile || "No file chosen yet.";
   }
@@ -285,7 +286,7 @@
 
   function toStreamStep() {
     $("#connected-as").textContent = onFile()
-      ? ({ streamling: "✓ Following Streamling's file.", nightbot: "✓ Following Nightbot's song file.", whatsnowplaying: "✓ Following What's Now Playing's file." }[state.settings.nowPlayingPreset] ?? "✓ Following your file.")
+      ? ({ streamling: "✓ Following Streamling's file.", nightbot: "✓ Following Nightbot's song file.", whatsnowplaying: "✓ Following What's Now Playing's file.", virtualdj: "✓ Following VirtualDJ's history." }[state.settings.nowPlayingPreset] ?? "✓ Following your file.")
       : onStreamElements()
         ? `✓ Connected to StreamElements${channelName() ? " as " + channelName() : ""}.`
         : state.settings.channel ? `✓ Connected to ${state.settings.channel}.` : "✓ Connected.";

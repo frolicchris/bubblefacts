@@ -1443,6 +1443,17 @@ apps that write the playing song into one text file:
   " Artist - Title", or " Title" alone without an artist. So the preset
   names that file and reads `artist-title`. A streamer who changed the
   template or the file name uses their own `NOW_PLAYING_FILE` instead.
+- VirtualDJ (`virtualdj` preset, #630): VirtualDJ has no now-playing file of
+  its own. It keeps `Documents/VirtualDJ/History/tracklist.txt`, a log that
+  only grows: a dated "VirtualDJ History" header and a dashed line per day,
+  then "21:05 : Artist - Title" per song, newest last. A song is added once
+  it has played for `historyDelay` (45 s by default), which is the delay the
+  streamer sees; a file can't do better without a plugin (the Network
+  Control plugin needs a Pro license). The `tracklist` format reads only the
+  file's last 4 KB, from the first whole line, and takes the last non-empty
+  line: a header there means a new day with no song yet, so no song. The
+  time is dropped and the rest read as `artist-title`. The 15-minute stale
+  rule holds, since the file changes with every song.
 - Nightbot (`nightbot` preset): its docs name the folder (`Documents/Nightbot`,
   Windows and Mac) but neither the file nor the line, which is customizable,
   and its songs are YouTube videos. So the preset has no file: each check

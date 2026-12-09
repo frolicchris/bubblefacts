@@ -8,14 +8,15 @@ import { parseVideoTitle } from "./youtube-title";
 import { settleTitleOrder } from "./musicbrainz";
 import { pollLoop } from "./source-polling";
 
-// The song on now from a text file an app keeps up to date (SONG_SOURCE=nowplaying): Streamling, Nightbot, What's Now Playing, any one-line writer
+// The song on now from a text file an app keeps up to date (SONG_SOURCE=nowplaying): Streamling, Nightbot, What's Now Playing, any one-line writer,
+// or VirtualDJ's growing history (tracklist), where the last song line is the one on now
 // Polled, not watched; the file is the only word, so doubt means no song (ARCHITECTURE.md: Song sources and YouTube titles)
 
-export type NowPlayingFormat = "artist-title" | "title" | "youtube-title";
+export type NowPlayingFormat = "artist-title" | "title" | "youtube-title" | "tracklist";
 
 const POLL_MS = 2000; // ms between checks
 export const STALE_AFTER_MS = 15 * 60_000; // ms unchanged before the line counts as left over; longer than nearly any song
-const MAX_BYTES = 4096; // bytes read from the start of the file; one line is short
+const MAX_BYTES = 4096; // bytes read from the start of the file (a tracklist's end); one line is short
 
 export interface NowPlayingLine {
   title: string;
@@ -32,7 +33,17 @@ export function decodeNowPlaying(bytes: Buffer): string {
 // words at the end, as the line is Nightbot's to customize. Spaces are already collapsed, so single ones do
 const REQUESTER_TAIL = / ?(?:[-–—|•·~] |[(\[{] ?)?(?:\b(?:request(?:ed)?|added|queued|submitted|suggested) by\b|\brequester ?:)[^)\]}]*[)\]}]?$/i;
 
-/** The song in the first non-empty line, or null; "artist-title" splits at the first spaced dash */
+// VirtualDJ's History/tracklist.txt: a dated header, then "21:05 : Artist - Title" per song once it has played a while
+const TRACKLIST_TIME = /^\d{1,2}:\d{2}(?::\d{2})? ?: /;
+const TRACKLIST_HEADER = /^(?:-+|virtualdj history\b.*)$/i;
+
+/** The last song line of a tracklist, its time left off; null when a new day's header comes after the last song */
+function lastTracklistSong(lines: string[]): string | null {
+  const last = [...lines].reverse().find(Boolean);
+  return !last || TRACKLIST_HEADER.test(last) ? null : last.replace(TRACKLIST_TIME, "");
+}
+
+/** The song in the first non-empty line (a tracklist's last), or null; "artist-title" splits at the first spaced dash */
 export function parseNowPlaying(text: string, format: NowPlayingFormat): NowPlayingLine | null {
   const read = readNowPlaying(text, format);
   return read && { title: read.title, artist: read.artist };
@@ -40,10 +51,8 @@ export function parseNowPlaying(text: string, format: NowPlayingFormat): NowPlay
 
 /** `parseNowPlaying`, also saying when a YouTube title's order is unsure (see `settleTitleOrder`) */
 function readNowPlaying(text: string, format: NowPlayingFormat): (NowPlayingLine & { orderUnsure?: boolean }) | null {
-  const line = text
-    .split(/\r?\n|\r/)
-    .map((l) => l.replace(/\s+/g, " ").trim())
-    .find(Boolean);
+  const lines = text.split(/\r?\n|\r/).map((l) => l.replace(/\s+/g, " ").trim());
+  const line = format === "tracklist" ? lastTracklistSong(lines) : lines.find(Boolean);
   if (!line || !/[\p{L}\p{N}]/u.test(line)) return null;
   if (format === "youtube-title") {
     const video = line.replace(REQUESTER_TAIL, "").trim() || line;
@@ -51,7 +60,7 @@ function readNowPlaying(text: string, format: NowPlayingFormat): (NowPlayingLine
     if (!/[\p{L}\p{N}]/u.test(parsed.title)) return null;
     return { title: parsed.title, artist: /[\p{L}\p{N}]/u.test(parsed.artist) ? parsed.artist : "Unknown", ...(parsed.orderUnsure ? { orderUnsure: true } : {}) };
   }
-  if (format === "artist-title") {
+  if (format === "artist-title" || format === "tracklist") {
     const at = line.indexOf(" - ");
     const artist = at > 0 ? line.slice(0, at).trim() : "";
     const title = at > 0 ? line.slice(at + 3).trim() : "";
@@ -81,6 +90,24 @@ export async function newestTextFile(folder: string): Promise<string | null> {
     }
   }
   return best?.file ?? null;
+}
+
+async function readAt(handle: fs.promises.FileHandle, position: number, length: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(length);
+  const { bytesRead } = await handle.read(buffer, 0, length, position);
+  return buffer.subarray(0, bytesRead);
+}
+
+/** The last few KB of a growing file as text, starting at a whole line; UTF-16 if the file starts with its byte order mark */
+async function readEnd(handle: fs.promises.FileHandle, size: number): Promise<string> {
+  if (size <= MAX_BYTES) return decodeNowPlaying(await readAt(handle, 0, size));
+  const bom = await readAt(handle, 0, 2);
+  const utf16 = bom[0] === 0xff && bom[1] === 0xfe;
+  const start = size - MAX_BYTES; // even, so a UTF-16 file is cut between characters
+  const tail = await readAt(handle, start, size - start);
+  const text = utf16 ? tail.toString("utf16le") : tail.toString("utf8");
+  // The first line is likely cut, so it isn't one
+  return text.slice(text.search(/\r?\n|\r/) + 1);
 }
 
 export interface NowPlayingOptions {
@@ -171,7 +198,7 @@ export class NowPlayingFileSource implements SongSource {
     this.stopped = false;
     // File name only: the path holds the computer's user name, and logs can end up on stream
     const what = this.folder ? `the newest .txt in "${path.basename(this.folder)}"` : `"${path.basename(this.file)}"`;
-    const how = { title: "title only", "artist-title": "Artist - Title", "youtube-title": "YouTube title" }[this.format];
+    const how = { title: "title only", "artist-title": "Artist - Title", "youtube-title": "YouTube title", tracklist: "last line of a tracklist" }[this.format];
     console.log(`[NowPlaying] Reading ${what} every ${this.pollMs / 1000} s (${how})`);
     this.poll.schedule();
     await this.checkNow();
@@ -245,17 +272,15 @@ export class NowPlayingFileSource implements SongSource {
       return null;
     }
     const handle = await fs.promises.open(file, "r");
-    let bytes: Buffer;
+    let text: string;
     try {
-      const buffer = Buffer.alloc(Math.min(stat.size, MAX_BYTES));
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-      bytes = buffer.subarray(0, bytesRead);
+      text = this.format === "tracklist" ? await readEnd(handle, stat.size) : decodeNowPlaying(await readAt(handle, 0, MAX_BYTES));
     } finally {
       await handle.close();
     }
     this.note("", () => undefined);
     // "X - Y" with no channel: MusicBrainz may say which side is the artist (cached, so the next check agrees)
-    const read = readNowPlaying(decodeNowPlaying(bytes), this.format);
+    const read = readNowPlaying(text, this.format);
     const line = read && (await settleTitleOrder(read));
     return line && `${line.artist}\0${line.title}`;
   }

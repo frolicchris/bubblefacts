@@ -89,6 +89,13 @@
               </span>
             </label>
             <label class="choice">
+              <input type="radio" name="setup-np" value="virtualdj">
+              <span class="choice-body">
+                <strong>VirtualDJ</strong>
+                <span>Nothing to choose. BubbleFacts reads the history VirtualDJ keeps in your Documents folder. The song shows once VirtualDJ logs it, about 45 seconds in. Windows and Mac.</span>
+              </span>
+            </label>
+            <label class="choice">
               <input type="radio" name="setup-np" value="none">
               <span class="choice-body">
                 <strong>Another app's file</strong>
@@ -99,6 +106,7 @@
           <p class="fine" id="setup-np-streamling">It reads <span class="filepath" data-np-folder="streamling">Documents\streamling\livetext\nowplaying-minimal.txt</span></p>
           <p class="fine" id="setup-np-nightbot" hidden>It reads the newest .txt file in <span class="filepath" data-np-folder="nightbot">Documents/Nightbot</span></p>
           <p class="fine" id="setup-np-whatsnowplaying" hidden>It reads <span class="filepath" data-np-folder="whatsnowplaying">Documents/WhatsNowPlaying/now-playing.txt</span></p>
+          <p class="fine" id="setup-np-virtualdj" hidden>It reads the last line of <span class="filepath" data-np-folder="virtualdj">Documents/VirtualDJ/History/tracklist.txt</span></p>
           <div id="setup-np-other" hidden>
             <div class="actions">
               <button type="button" class="ghost" id="setup-np-choose">Choose file...</button>
@@ -411,6 +419,13 @@
                 <span class="choice-body">
                   <strong>What's Now Playing</strong>
                   <span>For DJs. Windows, Mac and Linux.<span class="picked-path" data-np-card="whatsnowplaying" hidden> Reads <span class="filepath" data-np-folder="whatsnowplaying">Documents/WhatsNowPlaying/now-playing.txt</span>.</span></span>
+                </span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="nowPlayingPreset" value="virtualdj">
+                <span class="choice-body">
+                  <strong>VirtualDJ</strong>
+                  <span>Windows and Mac. Songs show about 45 seconds in.<span class="picked-path" data-np-card="virtualdj" hidden> Reads the last line of <span class="filepath" data-np-folder="virtualdj">Documents/VirtualDJ/History/tracklist.txt</span>.</span></span>
                 </span>
               </label>
               <label class="choice">
