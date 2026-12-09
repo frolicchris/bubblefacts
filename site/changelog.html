@@ -54,6 +54,18 @@
         <h1>What's new</h1>
         <p class="section-intro">What changed in each version. The full notes for every release are on <a href="https://github.com/frolicchris/bubblefacts/releases">GitHub</a>.</p>
 
+        <article class="rpg release" aria-labelledby="v2-4-beta2">
+          <h2 id="v2-4-beta2">Version 2.4.0-beta.2 <span class="tag">Beta, December 9, 2026</span></h2>
+          <p>VirtualDJ support, and steadier long streams.</p>
+          <ul>
+            <li>New: one-click setup for VirtualDJ under <span class="ui">Now playing file</span>. It reads VirtualDJ's own history, so no helper app or plugin is needed, and it works on the free VirtualDJ. Bubbles start once VirtualDJ logs the song, about 45 seconds in; the setup guide says how to make that sooner.</li>
+            <li>Improved: very long streams and Prepare my songs no longer make BubbleFacts use more and more memory.</li>
+            <li>Improved: on Mac and Windows, BubbleFacts only runs its own unchanged files. If anything changed them, it won't start.</li>
+            <li>Fixed: downloading an AI in Ollama no longer waits forever when Ollama stops sending. It stops and says so.</li>
+            <li>Fixed: with Anthropic, a slow answer no longer holds up a song's facts. It gives up in time, like the other AI services.</li>
+          </ul>
+        </article>
+
         <article class="rpg release" aria-labelledby="v2-4-beta1">
           <h2 id="v2-4-beta1">Version 2.4.0-beta.1 <span class="tag">Beta, December 8, 2026</span></h2>
           <p>Bubbles that fit any canvas, fewer misleading facts, and a safer overlay. A beta: please tell us what you find.</p>
