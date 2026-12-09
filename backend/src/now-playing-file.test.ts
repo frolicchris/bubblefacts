@@ -138,6 +138,7 @@ describe("parseNowPlaying with a VirtualDJ tracklist", () => {
   it("has no song when a new day's header comes after the last song, or the file is only a header", () => {
     expect(read(fs.readFileSync(path.join(SAMPLES, "virtualdj-tracklist-new-day.txt"), "utf8"))).toBeNull();
     expect(read("VirtualDJ History 2026/12/08\n------------------------------\n")).toBeNull();
+    expect(read("> VirtualDJ History 2026/07/21\n")).toBeNull();
     expect(read("")).toBeNull();
   });
 });
