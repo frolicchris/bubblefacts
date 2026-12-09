@@ -35,7 +35,7 @@ const REQUESTER_TAIL = / ?(?:[-–—|•·~] |[(\[{] ?)?(?:\b(?:request(?:ed)?|
 
 // VirtualDJ's History/tracklist.txt: a dated header, then "21:05 : Artist - Title" per song once it has played a while
 const TRACKLIST_TIME = /^\d{1,2}:\d{2}(?::\d{2})? ?: /;
-const TRACKLIST_HEADER = /^(?:-+|virtualdj history\b.*)$/i;
+const TRACKLIST_HEADER = /^(?:-+|>? ?virtualdj history\b.*)$/i;
 
 /** The last song line of a tracklist, its time left off; null when a new day's header comes after the last song */
 function lastTracklistSong(lines: string[]): string | null {

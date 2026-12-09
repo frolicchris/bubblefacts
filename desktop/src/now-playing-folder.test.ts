@@ -55,11 +55,12 @@ describe("the server's copy", () => {
   };
   const system = path.join(path.sep, "Redirected", "Jane", "Documents");
   const consumer = path.join(path.sep, "OneDriveConsumer");
-  const drives = { OneDrive: oneDrive, OneDriveConsumer: consumer, OneDriveCommercial: " " };
+  const local = path.join(home, "AppData", "Local");
+  const drives = { OneDrive: oneDrive, OneDriveConsumer: consumer, OneDriveCommercial: " ", LOCALAPPDATA: local };
 
   it("finds the same folder, given the Documents folder the app passes the server", () => {
-    for (const folder of [["Nightbot"], ["streamling", "livetext"]]) {
-      const places = [system, path.join(home, "Documents"), path.join(oneDrive, "Documents"), path.join(consumer, "Documents")].map((d) => path.join(d, ...folder));
+    for (const folder of [["Nightbot"], ["streamling", "livetext"], ["VirtualDJ", "History"]]) {
+      const places = [...[system, path.join(home, "Documents"), path.join(oneDrive, "Documents"), path.join(consumer, "Documents")].map((d) => path.join(d, ...folder)), path.join(local, ...folder)];
       // Every mix of these folders existing, from none to all of them
       for (let mask = 0; mask < 1 << places.length; mask++) {
         const isDir = existing(...places.filter((_, i) => mask & (1 << i)));

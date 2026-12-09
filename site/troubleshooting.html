@@ -149,7 +149,7 @@
                 <td>VirtualDJ adds a song to its history only after it has played for a while (45 seconds unless changed), or its history is turned off or written in another layout</td>
                 <td>
                   <ol>
-                    <li>Play a song in VirtualDJ for a minute. BubbleFacts reads the last line of <span class="ui">Documents/VirtualDJ/History/tracklist.txt</span>.</li>
+                    <li>Play a song in VirtualDJ for a minute. BubbleFacts reads the last line of <span class="ui">tracklist.txt</span> in VirtualDJ's <span class="ui">History</span> folder: <span class="ui">Documents/VirtualDJ/History</span>, or on newer Windows installs <span class="ui">AppData\Local\VirtualDJ\History</span> (BubbleFacts 2.4.0-beta.3 and later).</li>
                     <li>Still nothing? Open that file in a text editor. Each song should be one line like <span class="ui">21:05 : Artist - Title</span>, with the newest at the bottom.</li>
                     <li>Want bubbles sooner? In VirtualDJ, open <span class="ui">Settings</span>, then <span class="ui">Options</span>, search for <span class="ui">historyDelay</span>, and lower it.</li>
                     <li>If the lines look different because you changed <span class="ui">tracklistFormat</span> in VirtualDJ, set it back, or use <a href="https://whatsnowplaying.github.io/whats-now-playing/">What's Now Playing</a> with VirtualDJ and pick <span class="ui">What's Now Playing</span> in BubbleFacts.</li>

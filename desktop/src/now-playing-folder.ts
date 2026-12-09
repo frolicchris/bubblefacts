@@ -32,7 +32,9 @@ export function presetFolder(
 ): string {
   const usual = path.join(documents, ...folder);
   const drives = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial].map((d) => d?.trim()).filter((d): d is string => !!d);
-  const candidates = [usual, path.join(home, "Documents", ...folder), ...drives.map((d) => path.join(d, "Documents", ...folder))];
+  // Then AppData\Local (Windows): newer VirtualDJ installs keep their folder there, not in Documents
+  const local = env.LOCALAPPDATA?.trim();
+  const candidates = [usual, path.join(home, "Documents", ...folder), ...drives.map((d) => path.join(d, "Documents", ...folder)), ...(local ? [path.join(local, ...folder)] : [])];
   return candidates.find((c) => isDir(c)) ?? usual;
 }
 

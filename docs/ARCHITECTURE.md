@@ -1444,7 +1444,9 @@ apps that write the playing song into one text file:
   names that file and reads `artist-title`. A streamer who changed the
   template or the file name uses their own `NOW_PLAYING_FILE` instead.
 - VirtualDJ (`virtualdj` preset, #630): VirtualDJ has no now-playing file of
-  its own. It keeps `Documents/VirtualDJ/History/tracklist.txt`, a log that
+  its own. It keeps `Documents/VirtualDJ/History/tracklist.txt` (newer Windows
+  installs: `%LOCALAPPDATA%\VirtualDJ\History`, tried after Documents and
+  OneDrive; a beta tester's install was there), a log that
   only grows: a dated "VirtualDJ History" header and a dashed line per day,
   then "21:05 : Artist - Title" per song, newest last. A song is added once
   it has played for `historyDelay` (45 s by default), which is the delay the
