@@ -1185,6 +1185,38 @@
     });
   }
 
+  // Check my setup: the Songs and Stream lights as they are, then the fact server's checks of the AI and fact sources
+  $("#check-setup").addEventListener("click", async () => {
+    const button = $("#check-setup");
+    const list = $("#setup-checks");
+    const line = (name, kind, says) => {
+      const li = document.createElement("li");
+      li.className = kind;
+      const strong = document.createElement("strong");
+      strong.textContent = `${ICONS[kind] || ""}${name}: `;
+      li.append(strong, says);
+      return li;
+    };
+    const light = (id) => lastLights[id] || { kind: "", text: "Starting" };
+    button.disabled = true;
+    setResult($("#report-result"), "Checking your setup. This takes up to 10 seconds.");
+    list.hidden = true;
+    const checks = await api.checkSetup();
+    const songs = light("light-songlist");
+    const stream = light("light-obs");
+    list.replaceChildren(
+      line("Songs", songs.kind, songs.text + "."),
+      ...(checks
+        ? checks.map((c) => line(c.name, c.ok ? "ok" : "bad", c.says))
+        : [line("Facts", "bad", "The fact server isn't running, so the AI and fact sources couldn't be checked. Quit and reopen BubbleFacts, then try again.")]),
+      line("Stream", stream.kind, stream.text + ".")
+    );
+    list.hidden = false;
+    const failed = [songs.kind, stream.kind].includes("bad") || !checks || checks.some((c) => !c.ok);
+    setResult($("#report-result"), failed ? "Something needs attention. See below." : "Everything answered.", failed ? "bad" : "ok");
+    button.disabled = false;
+  });
+
   // --- Notices ---
 
   /** What the notices last said; the box is a live region, so it's redrawn only on change */
