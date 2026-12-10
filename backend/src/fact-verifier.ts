@@ -6,7 +6,7 @@ export type { ClassicalTitle } from "./grounding/titles";
 export { editionNotInTitle, initialsDiffer, isRelevantArticle, isInitials, looksLikeArtistName, namesLoosely, numeralStyleDiffers, qualifierNamesAnotherArtist } from "./grounding/relevance";
 export { creatorSentences, isDisambiguation, orderExtract, ownArticleExtract, receptionSentences, rememberArticle, settledRevision, STABLE_AGE_MS, theorySentences, USER_AGENT, wikiExtract, withoutVideoSections, withSearches } from "./grounding/wikipedia";
 export { notForStream, platformSupported, unsupportedCredit, unsupportedName, unsupportedWinner } from "./screening/names";
-export { alteredQuote, explainMusicTerms, restatesRequest, supportingSentence, tooSimilar } from "./screening/similarity";
+export { alteredQuote, explainMusicTerms, restatesRequest, repeatsASentence, supportingSentence, tooSimilar } from "./screening/similarity";
 export { lostQualifier, numberedReference, referenceSentences, retoldSentences, support, unsupportedConnective, unsupportedRelation } from "./screening/sentences";
 export { citedMismatch, droppedYear, misattributedWords, otherDoer, swappedSubject, unattributedView, unsupportedDay } from "./screening/attribution";
 export { droppedFrame, droppedLimit, leftBehindReferent, movedChartDetail, unnamedChart, unnamedReference } from "./screening/frames";
