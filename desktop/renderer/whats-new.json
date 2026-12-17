@@ -1,4 +1,10 @@
 {
+  "2.4.0-rc.1": [
+    "One-click setup for VirtualDJ under Now playing file, with no helper app, even on the free VirtualDJ.",
+    "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
+    "Fewer misleading facts, and no two bubbles that say the same fact in different words.",
+    "Your own facts are kept in their own file, apart from your settings."
+  ],
   "2.4.0-beta.4": [
     "Fixed: a song no longer shows two bubbles that say the same fact in different words.",
     "Fixed: VirtualDJ songs are found on newer Windows installs, which keep VirtualDJ's files in AppData."
