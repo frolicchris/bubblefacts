@@ -281,3 +281,9 @@ textarea { resize: vertical; line-height: 1.45; }
 .settings-tab:hover { border-color: var(--border); }
 .settings-tab[aria-current="true"] { background: var(--gold); border-color: var(--gold); color: #0b0e2a; font-weight: 700; }
 [data-settings-panel].tab-off { display: none; }
+
+/* Check my setup: one line per check */
+.setup-checks { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
+.setup-checks li { margin: 4px 0; }
+.setup-checks li.ok strong { color: var(--ok); }
+.setup-checks li.bad strong, .setup-checks li.warn strong { color: var(--bad); }

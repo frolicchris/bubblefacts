@@ -10,6 +10,7 @@ import { StreamElementsClient } from "./streamelements-client";
 import { NowPlayingFileSource } from "./now-playing-file";
 import { factsTookLine, listeningLine } from "./listening";
 import { factsForReplay, prepareSong, prepModelName, releasePrepModel, streamModelName, aiTimeFor, paceReport, allowedFacts, forgetTwitchAbout, pulledWithWrong, positionsFor, primeFacts, showsBanner, recentShown, restoreRecent, forgetSong, selfTest, setCurrentSong, generateFacts, factStats, markWrong, outcomeFor, ownFactKind, STRUCTURED, unmarkWrong, warmUpBuiltin, spotsForSong, verticalPositionsFor } from "./fact-generator";
+import { checkSetup } from "./setup-check";
 import { connectAboutAsker, onAboutAnswer } from "./twitch-about";
 import { factsOff, findSongFacts, saveSongFacts, setFactsOff, songFactsProblem } from "./song-facts";
 import { songSearchRoute } from "./song-search";
@@ -650,6 +651,11 @@ control.post("/unwrong", (req, res) => {
   }
   unmarkWrong(song, article);
   res.json({ restored: true });
+});
+
+// "Check my setup": one small request to the AI and to each fact source
+control.post("/check-setup", async (_req, res) => {
+  res.json({ checks: await checkSetup() });
 });
 
 // The smoke test's check that the AI writes and screening keeps real captions
