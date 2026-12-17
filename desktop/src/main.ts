@@ -16,7 +16,7 @@ import { installOverlay, OVERLAY_FILE, VERTICAL_OVERLAY_FILE } from "./overlay";
 import { WrongKeyListener } from "./handsfree";
 import { CHANGELOG_URL, readWhatsNew, WhatsNew, whatsNewOnStart } from "./whats-new";
 import { presetFoldersShown } from "./now-playing-folder";
-import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, wrongFactUrl } from "./reports";
+import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, streamFactsText, wrongFactUrl } from "./reports";
 import { errorDetail, plainError, PlainOptions, plainWithDetail } from "./plain-errors";
 import { pullOllamaModel, PullStalled } from "./ollama-pull";
 import { buildInfo, versionLabel } from "./build";
@@ -1070,6 +1070,12 @@ handle("copy-report", async (_e, kind: unknown) => {
       ? betaReportText({ ...common, version: app.getVersion(), build: versionWithBuild(), systemVersion: process.getSystemVersion(), songSource: settings.songSource, nowPlayingPreset: settings.nowPlayingPreset })
       : problemReportText({ ...common, version: versionWithBuild(), ai: settings.ai, aired, storeApp: isStoreApp() })
   );
+});
+/** The facts the last stream showed, as text to paste; how many were copied */
+handle("copy-stream-facts", async () => {
+  const { text, count } = streamFactsText(await airedFacts());
+  if (count) clipboard.writeText(text);
+  return count;
 });
 handle("report-fact", async (_e, song: string, fact: string) =>
   openExternal(wrongFactUrl({ song, fact, version: versionWithBuild(), logLines: supervisor.lines, secrets: secretsOf(settings), aired: await airedFacts() }))
