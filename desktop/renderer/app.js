@@ -1185,6 +1185,16 @@
     });
   }
 
+  $("#copy-stream-facts").addEventListener("click", async () => {
+    const count = await api.copyStreamFacts();
+    setResult(
+      $("#report-result"),
+      count ? `Copied ${count === 1 ? "1 fact" : `${count} facts`} from the last stream, with their sources. Paste them anywhere.` : "No facts have gone out to the overlay yet.",
+      count ? "ok" : ""
+    );
+    setTimeout(() => setResult($("#report-result"), ""), 8000);
+  });
+
   // --- Notices ---
 
   /** What the notices last said; the box is a live region, so it's redrawn only on change */

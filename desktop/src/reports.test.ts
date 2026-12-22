@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, redact, withoutArtistNote, withoutRequestCredit, wrongFactUrl } from "./reports";
+import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, redact, streamFactsText, withoutArtistNote, withoutRequestCredit, wrongFactUrl } from "./reports";
 
 const decode = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
@@ -262,5 +262,48 @@ describe("reports with the facts that went out to the overlay", () => {
     expect(airedFrom({ facts: [record[0], { text: 3 }] })).toEqual([record[0]]);
     expect(airedFrom([record[1]])).toEqual([record[1]]);
     expect(airedFrom(null)).toEqual([]);
+  });
+});
+
+describe("the last stream's facts, to copy", () => {
+  const fact = (title: string, text: string, at: string, extra: Partial<AiredFact> = {}): AiredFact => ({ title, artist: "Velvet Ferns", text, at, ...extra });
+
+  it("lists each play of a song once, its facts under it with their sources, from the last stream only", () => {
+    const { text, count } = streamFactsText([
+      fact("Moth Parade", "Last week's fact.", "2026-10-19T20:00:00.000Z"),
+      fact("Lantern Bay", "It was recorded on a boat.", "2026-10-26T20:10:00.000Z", { source: "Wikipedia: Lantern Bay", url: "https://en.wikipedia.org/wiki/Lantern_Bay" }),
+      fact("Lantern Bay", "It has a key change.", "2026-10-26T20:10:00.000Z", { source: "Wikidata" }),
+      fact("Moth Parade", "A fact of yours.", "2026-10-26T21:50:00.000Z"),
+      fact("Lantern Bay", "Played again.", "2026-10-26T23:30:00.000Z", { artist: "Velvet Ferns (requested by a viewer)" }),
+    ]);
+    expect(count).toBe(4);
+    expect(text).toBe(
+      [
+        "Facts shown on stream, 2026-10-26",
+        "",
+        '"Lantern Bay" by Velvet Ferns',
+        "- It was recorded on a boat. (Wikipedia: Lantern Bay, https://en.wikipedia.org/wiki/Lantern_Bay)",
+        "- It has a key change. (Wikidata)",
+        "",
+        '"Moth Parade" by Velvet Ferns',
+        "- A fact of yours.",
+        "",
+        '"Lantern Bay" by Velvet Ferns',
+        "- Played again.",
+        "",
+      ].join("\n")
+    );
+  });
+
+  it("a stream that ran past midnight stays one stream", () => {
+    const { count } = streamFactsText([
+      fact("Lantern Bay", "Before midnight.", "2026-10-26T23:50:00.000Z"),
+      fact("Moth Parade", "After midnight.", "2026-10-27T01:10:00.000Z"),
+    ]);
+    expect(count).toBe(2);
+  });
+
+  it("copies nothing when no fact has gone out yet", () => {
+    expect(streamFactsText([])).toEqual({ text: "", count: 0 });
   });
 });
