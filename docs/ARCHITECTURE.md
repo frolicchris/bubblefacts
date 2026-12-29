@@ -77,6 +77,7 @@ Now playing file ─┘ reads the file   │
 | `backend/src/local-only.ts` | Answers only to this computer: checks the Host header against DNS rebinding. |
 | `backend/src/pace.ts` | Keeps the built-in AI in step with a slow or busy computer (see [A slow or busy computer](#a-slow-or-busy-computer)). |
 | `backend/src/artist-good.ts`, `neutral-wording.ts` | Facts about the good an artist does, and the neutral-wording rules on top of them. |
+| `backend/src/musician-quotes.ts` | A quote from someone who made the song, word for word from its article (see "A maker's own words"). |
 | `backend/src/not-music.ts` | Spots commercials, station idents and jingles. |
 | `backend/src/listening.ts` | The dashboard's "Hearing your queue live" and "Facts took" lines. |
 | `backend/src/share-song-facts.ts` | **Share song facts with other apps** (off by default): sends the song on stream, then its facts, to the address the streamer set, beside the overlay flow, never in front of it (see [Sharing song facts with other apps](#sharing-song-facts-with-other-apps)). |
@@ -839,6 +840,29 @@ article for motives too (`loadedCaption`). Captions don't get the wider list for
 these facts: "causes" is everyday in a sentence about a song. The prompt
 asks for the act when the reference is an artist's article (`NEUTRAL_PROMPT`).
 Word lists only, like the content standard: a miss keeps a fact off the stream.
+
+### A maker's own words
+
+`musicianQuotes` (`musician-quotes.ts`) finds quotes about making the song in its
+own Wikipedia article: `Ada Penn: "I wrote the chorus on a broken piano."` No AI
+touches the words. At most one goes with a song, in a caption's place, and only
+when the article is about the song (`aboutTheSong`) and the AI is on. There is
+no setting. Its source, link and **Wrong** are the article's.
+
+A quote is shown only when all of these hold; otherwise there is none:
+
+- **Who spoke is plain.** The sentence names them ("Penn said, ...", "... ," said
+  Penn), or says "she" right after a sentence about them. A surname takes the full name the
+  article gives it; two people of one surname, or somebody else quoted in the
+  same sentence, means no quote.
+- **They made the song**: the requested artist, or named in a sentence on
+  writing, producing, recording or playing it. Never a critic.
+- **It is about the making**: from sections such as Background, Writing or Recording,
+  never Reception, Music video, Covers or Live performances; no lyrics.
+- **It stands alone**: whole sentences within `MAX_FACT_CHARS`, no cuts inside, and
+  nothing that points at what the bubble doesn't show ("like that", "the movie").
+- **It suits every audience**: the content standard, plus its own stricter lists
+  (`SOUR`, `SWEARING`), because these words can't be reworded.
 
 ### Notes, switches and Wrong
 
