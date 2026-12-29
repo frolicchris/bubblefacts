@@ -611,7 +611,9 @@ function takeWrong(song: SSLSong, fact: Fact, playing: boolean) {
     if (!gone.some((f) => f.text === text)) gone.push(fact);
     for (const f of gone) broadcast({ type: "remove_fact", song, text: f.text });
     pulled = gone.length - 1;
+    shown.wrong(song, gone);
   } else {
+    shown.wrong(song, [fact]);
     earlier = earlier.map((e) => (sameSong(e.song, song) ? { ...e, facts: e.facts.filter((f) => f.text !== text) } : e));
     if (lastSent.song) remember(lastSent.song, lastSent.facts ?? []);
   }
@@ -650,6 +652,7 @@ control.post("/unwrong", (req, res) => {
     return;
   }
   unmarkWrong(song, article);
+  shown.undoWrong();
   res.json({ restored: true });
 });
 

@@ -65,7 +65,7 @@ Now playing file ─┘ reads the file   │
 | `backend/src/wrong-log.ts` | One line per **Wrong** press in `wrong-log.jsonl` (song, caption, source, article, the sentence the caption was written from when the fact has one, version, date), newest 500, private, in backups and removed with the data. `scripts/wrong-cases.mjs` replays it. A report to GitHub never includes the file. `scripts/check-song-list.mjs` writes its sampled facts in the same shape (`facts.jsonl`). |
 | `backend/src/wrong-target.ts` | Which fact a click on **Wrong** means: the one on stream now, or an earlier play's. |
 | `backend/src/shown-log.ts` | The `[Shown]` log lines, once per fact per play. |
-| `backend/src/aired-facts.ts` | The same facts kept in `aired-facts.json` (song, fact, source, link, time), newest 500, private, removed with the data; the app's reports read it through `/control/aired`. |
+| `backend/src/aired-facts.ts` | The same facts kept in `aired-facts.json` (song, fact, source, link, time, and whether it was marked **Wrong**), newest 1,500, private, removed with the data; the app's reports read it through `/control/aired`. |
 | `backend/src/prepared-facts.ts` | Songs' facts prepared ahead of time, kept in `prepared-facts.json` with their article's revision and the rules version (see [Prepared songs](#prepared-songs)). |
 | `backend/src/prep-context.ts` | What the pipeline keeps apart while it prepares a song rather than writes for the stream. |
 | `backend/src/preparer.ts` | **Prepare my songs**: which song is next, preparing it, saving it, and stopping at once. |

@@ -8,7 +8,7 @@ import { Fact, SSLSong } from "./types";
 // Facts that went out to the overlay, newest last, with song, source, link and time, so reports outlast the log
 // Filled by ShownLog: only facts that really went out, once per play (ARCHITECTURE.md: How do I see what a stream showed?)
 export const AIRED_FACTS_FILE = "aired-facts.json";
-export const AIRED_FACTS_KEPT = 500; // facts kept, the newest
+export const AIRED_FACTS_KEPT = 1500; // facts kept, the newest: a 12-hour DJ stream fits (Copy the last stream's facts)
 
 export interface AiredFact {
   title: string;
@@ -20,6 +20,8 @@ export interface AiredFact {
   url?: string;
   /** When it went out, as an ISO date */
   at: string;
+  /** The streamer marked it wrong: kept for reports, left out of the stream's facts to copy */
+  wrong?: boolean;
 }
 
 const isAired = (e: unknown): e is AiredFact => {
@@ -30,6 +32,8 @@ const isAired = (e: unknown): e is AiredFact => {
 
 export class AiredFacts {
   private entries: AiredFact[];
+  /** What the last Wrong flagged, for Undo */
+  private lastWrong: AiredFact[] = [];
 
   constructor(
     private readonly file = path.join(config.dataDir, AIRED_FACTS_FILE),
@@ -52,6 +56,25 @@ export class AiredFacts {
       this.entries.push({ title: song.title, artist, text: f.text, ...(f.source ? { source: f.source } : {}), ...(f.url ? { url: f.url } : {}), at });
     }
     if (this.entries.length > this.kept) this.entries = this.entries.slice(this.entries.length - this.kept);
+    this.save();
+  }
+
+  /** Wrong on these facts of a song, as they were recorded */
+  markWrong(song: Pick<SSLSong, "title" | "artist">, texts: string[]): void {
+    const artist = withoutArtistNote(song.artist ?? "");
+    this.lastWrong = this.entries.filter((e) => !e.wrong && e.title === song.title && e.artist === artist && texts.includes(e.text));
+    for (const e of this.lastWrong) e.wrong = true;
+    if (this.lastWrong.length) this.save();
+  }
+
+  /** Undo of the last Wrong */
+  undoWrong(): void {
+    for (const e of this.lastWrong) delete e.wrong;
+    if (this.lastWrong.length) this.save();
+    this.lastWrong = [];
+  }
+
+  private save(): void {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       writeFileAtomic(this.file, JSON.stringify(this.entries), { mode: 0o600 });
