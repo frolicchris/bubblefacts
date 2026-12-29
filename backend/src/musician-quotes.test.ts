@@ -17,6 +17,16 @@ describe("musicianQuotes", () => {
     expect(texts(article(`Velden wrote the song in one evening. She explained, "I wrote the chorus on a broken piano."`))).toEqual([`Mara Velden: "I wrote the chorus on a broken piano."`]);
   });
 
+  it("isn't confused by a place that ends the sentence before a surname", () => {
+    expect(texts(article(`The band began in Montreal. Velden toured there for years. Velden said, "I wrote the chorus on a broken piano."`))).toEqual([`Mara Velden: "I wrote the chorus on a broken piano."`]);
+  });
+
+  it("knows a speaker from the clause or sentence just before", () => {
+    const shown = [`Mara Velden: "I wrote the chorus on a broken piano."`];
+    expect(texts(article(`According to singer Mara Velden, it began as a joke; she explained, "I wrote the chorus on a broken piano."`))).toEqual(shown);
+    expect(texts(article(`For Velden, the song was a change of mood: "I wrote the chorus on a broken piano," she told Some Magazine.`))).toEqual(shown);
+  });
+
   it("leaves out a quote when the speaker isn't sure", () => {
     // An interviewer quoting somebody else
     expect(texts(article(`Lena Ostrow wrote that Velden startled herself, and quotes Velden saying: "I wrote the chorus on a broken piano."`))).toEqual([]);
@@ -29,6 +39,10 @@ describe("musicianQuotes", () => {
     expect(texts(article(`She said, "I wrote the chorus on a broken piano."`))).toEqual([]);
     // Marks that don't pair up
     expect(texts(article(`The "Harbor demo came first. Velden said, "I wrote the chorus on a broken piano."`))).toEqual([]);
+  });
+
+  it("doesn't take a song title for somebody's words", () => {
+    expect(texts(article(`Velden wrote "The Last Song I'm Playing for You" in the studio.`))).toEqual([]);
   });
 
   it("leaves out lyrics and sections about reviews, videos and covers", () => {
