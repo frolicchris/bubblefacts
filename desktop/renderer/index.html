@@ -62,6 +62,13 @@
               <span>The song your music app writes to a text file, such as Streamling, Nightbot or What's Now Playing.</span>
             </span>
           </label>
+          <label class="choice">
+            <input type="radio" name="setup-source" value="whatsnowplaying">
+            <span class="choice-body">
+              <strong>What's Now Playing</strong>
+              <span>For DJs. Songs arrive the moment What's Now Playing announces them. Needs version 4 or newer.</span>
+            </span>
+          </label>
         </div>
 
         <div id="np-box" hidden>
@@ -121,6 +128,18 @@
           <div class="actions">
             <button id="setup-np-connect" class="primary">Continue</button>
             <span id="setup-np-result" class="result" role="status"></span>
+          </div>
+        </div>
+
+        <div id="wnp-box" hidden>
+          <p class="fine">In What's Now Playing's settings, the web server under <strong>Output &amp; Display</strong> has to be on. It usually is.</p>
+          <label for="setup-wnp-host">Computer it runs on <span class="hint">leave empty for this one</span></label>
+          <input id="setup-wnp-host" type="text" autocomplete="off" spellcheck="false" placeholder="This computer">
+          <label for="setup-wnp-port">Port <span class="hint">8899 unless you changed it there</span></label>
+          <input id="setup-wnp-port" type="number" min="1" max="65535" value="8899">
+          <div class="actions">
+            <button id="setup-wnp-connect" class="primary">Continue</button>
+            <span id="setup-wnp-result" class="result" role="status"></span>
           </div>
         </div>
 
@@ -396,6 +415,13 @@
                 <span>The song your music app writes to a text file, such as Streamling, Nightbot or What's Now Playing.</span>
               </span>
             </label>
+            <label class="choice">
+              <input type="radio" name="songSource" value="whatsnowplaying">
+              <span class="choice-body">
+                <strong>What's Now Playing</strong>
+                <span>For DJs. Songs arrive the moment What's Now Playing announces them. Needs version 4 or newer.</span>
+              </span>
+            </label>
           </div>
           <div id="s-np-box" class="indent">
             <p class="label" id="s-np-label">Which app writes the file?</p>
@@ -447,6 +473,13 @@
                 <option value="title">Title only</option>
               </select>
             </div>
+          </div>
+          <div id="s-wnp-box" class="indent">
+            <p class="fine">In What's Now Playing's settings, the web server under <strong>Output &amp; Display</strong> has to be on. It usually is.</p>
+            <label for="s-wnp-host">Computer it runs on <span class="hint">leave empty for this one</span></label>
+            <input id="s-wnp-host" name="wnpHost" type="text" autocomplete="off" spellcheck="false" placeholder="This computer">
+            <label for="s-wnp-port">Port <span class="hint">8899 unless you changed it there</span></label>
+            <input id="s-wnp-port" name="wnpPort" type="number" min="1" max="65535">
           </div>
           <p id="s-signed-in"></p>
           <div id="s-ssl-box">

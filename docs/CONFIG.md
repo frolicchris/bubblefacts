@@ -12,7 +12,8 @@ setting, stop the overlay (Ctrl-C in its window) and start it again.
 **Most people only need two settings:** `SSL_STREAMER_NAME` and
 `SSL_ACCESS_TOKEN`. Everything else has a default that works. If your song
 requests come through StreamElements instead, see
-[Your StreamElements account](#your-streamelements-account). To follow a text
+[Your StreamElements account](#your-streamelements-account). A DJ using What's
+Now Playing? See [What's Now Playing](#whats-now-playing). To follow a text
 file your music app writes, such as Streamling's, Nightbot's or What's Now Playing's, see
 [A now playing file](#a-now-playing-file).
 
@@ -52,7 +53,7 @@ To find your JWT token:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `SONG_SOURCE` | `streamersonglist` | Where song requests come from: `streamersonglist` or `streamelements` (or `nowplaying`, see [A now playing file](#a-now-playing-file)). |
+| `SONG_SOURCE` | `streamersonglist` | Where song requests come from: `streamersonglist` or `streamelements` (or `whatsnowplaying`, see [What's Now Playing](#whats-now-playing), or `nowplaying`, see [A now playing file](#a-now-playing-file)). |
 | `SE_CHANNEL` | the token's channel | Your StreamElements channel name (optional: the token already says which channel). BubbleFacts also uses it as your name, for spotting your own compositions. |
 | `SE_JWT` | *required with StreamElements* | Lets the overlay see what your song request player is playing. Keep it private. |
 | `SE_POLL_INTERVAL_MS` | `15000` | How often, in milliseconds, the overlay double-checks the player in case it missed a change. Between 5000 and 300000. |
@@ -66,6 +67,31 @@ Good to know:
 - If StreamElements says a song is playing but the overlay can't see which one for 30 seconds, it reports the connection as degraded (the desktop app shows "Reconnecting to StreamElements" and, if it lasts, restarts the server).
 - StreamElements only knows each request's YouTube title, such as "Artist - Song (Official Video)". BubbleFacts reads the song and artist out of it, so a clearly titled video gets better facts than "my fav song!!".
 - There are no live learns with StreamElements, so `LIVE_LEARNS` does nothing. Your notes about your own compositions show only when a request's artist is your channel name or `STREAMER_DISPLAY_NAME`. A tag alone isn't enough, so a friend's piece never gets them.
+
+---
+
+## What's Now Playing
+
+[What's Now Playing](https://whatsnowplaying.github.io) is a free app DJs use
+to read the track from their DJ software. Version 4 and newer can tell
+BubbleFacts about each track the moment it announces it, with no file in
+between. Set `SONG_SOURCE=whatsnowplaying`. The rest is only for another
+computer or a changed port:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `WNP_HOST` | `127.0.0.1` | The computer What's Now Playing runs on: its name or address alone, like `192.168.1.20`. The default is this computer. |
+| `WNP_PORT` | `8899` | The port of its web server, under **Output & Display**, then **Web Server** in its settings. Between 1 and 65535. |
+
+Good to know:
+
+- Its web server has to be on. It is unless you turned it off, or first set it up with version 4.0.
+- Is it on another computer? Both have to be on the same network, and that computer's firewall has to let the port through.
+- When What's Now Playing closes, the song stays for a minute, then the overlay clears. BubbleFacts keeps trying and carries on when it's back.
+- What's Now Playing says nothing when the music stops, so the last song stays until the next one or `STALE_SONG_MINUTES`.
+- With version 5, a track more than 15 minutes old when BubbleFacts connects counts as no song, so last night's track never comes back.
+- There are no live learns, and who asked for a song isn't shown.
+- Older versions, or prefer the text file? The `whatsnowplaying` preset below still works.
 
 ---
 

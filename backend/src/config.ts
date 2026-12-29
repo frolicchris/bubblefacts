@@ -5,6 +5,7 @@ import { presetFolder } from "./now-playing-folder";
 import { shareAddress } from "./share-song-facts";
 import { staleMinutes } from "./stale-song";
 import { styleFrom } from "./bubble-style";
+import { wnpAddress } from "./whatsnowplaying-address";
 
 // Every setting, from .env or the environment; each explained in docs/CONFIG.md
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -51,7 +52,7 @@ const aiProvider = oneOf(
   process.env.ANTHROPIC_API_KEY ? "anthropic" : process.env.OPENAI_API_KEY ? "openai" : "ollama"
 );
 // Where songs come from; only the chosen source's settings are required
-const songSource = oneOf("SONG_SOURCE", ["streamersonglist", "streamelements", "nowplaying"] as const, "streamersonglist");
+const songSource = oneOf("SONG_SOURCE", ["streamersonglist", "streamelements", "nowplaying", "whatsnowplaying"] as const, "streamersonglist");
 const onSSL = songSource === "streamersonglist";
 const onSE = songSource === "streamelements";
 const onFile = songSource === "nowplaying";
@@ -93,6 +94,13 @@ function nowPlayingFolder(): string {
   const preset = nowPlayingPreset === "none" ? null : NOW_PLAYING_PRESETS[nowPlayingPreset];
   if (!onFile || !preset || preset.file || process.env.NOW_PLAYING_FILE?.trim()) return "";
   return presetFolder(preset.folder);
+}
+
+// A name or address alone; the port has its own setting
+function wnpHost(): string {
+  const raw = process.env.WNP_HOST?.trim() || "127.0.0.1";
+  if (!wnpAddress(raw, 8899)) throw new Error(`WNP_HOST must be a computer's name or address alone, like 192.168.1.20, got "${raw}"`);
+  return raw;
 }
 
 // Streamer's name for logs: the StreamerSongList or StreamElements channel
@@ -175,6 +183,10 @@ export const config = {
     ["artist-title", "title", "youtube-title", "tracklist"] as const,
     nowPlayingPreset === "none" ? "artist-title" : NOW_PLAYING_PRESETS[nowPlayingPreset].format
   ),
+
+  // --- What's Now Playing's web server ---
+  wnpHost: wnpHost(),
+  wnpPort: intEnv("WNP_PORT", 8899, 1, 65535),
 
   // --- Share song facts with other apps: off unless all three are set ---
   shareFactsUrl: shareAddress(process.env.SHARE_FACTS_URL || "") ?? "",

@@ -12,7 +12,7 @@ export { factsWhole };
 export interface Settings {
   setupComplete: boolean;
   /** Where song requests come from */
-  songSource: "streamersonglist" | "streamelements" | "nowplaying";
+  songSource: "streamersonglist" | "streamelements" | "nowplaying" | "whatsnowplaying";
   /** StreamerSongList channel name */
   channel: string;
   token: string;
@@ -41,6 +41,10 @@ export interface Settings {
   nowPlayingFile: string;
   /** Its line: "Artist - Title", or the title alone */
   nowPlayingFormat: "artist-title" | "title";
+  /** Computer What's Now Playing runs on, for its live connection; "" is this one */
+  wnpHost: string;
+  /** Its web server's port */
+  wnpPort: number;
   displayName: string;
   /** From setup: "I play my own compositions", "I do live learns" */
   originals: boolean;
@@ -152,6 +156,8 @@ export const DEFAULTS: Settings = {
   nowPlayingPreset: "streamling",
   nowPlayingFile: "",
   nowPlayingFormat: "artist-title",
+  wnpHost: "",
+  wnpPort: 8899,
   displayName: "",
   originals: false,
   liveLearns: true,
@@ -412,10 +418,12 @@ export function sanitize(s: Settings): Settings {
   const lines = (list: string[]) => list.map((l) => l.trim()).filter(Boolean).slice(0, 500);
   return {
     ...s,
-    songSource: oneOf(s.songSource, ["streamersonglist", "streamelements", "nowplaying"] as const, "streamersonglist"),
+    songSource: oneOf(s.songSource, ["streamersonglist", "streamelements", "nowplaying", "whatsnowplaying"] as const, "streamersonglist"),
     nowPlayingPreset: oneOf(s.nowPlayingPreset, ["streamling", "nightbot", "whatsnowplaying", "virtualdj", "none"] as const, "streamling"),
     nowPlayingFormat: oneOf(s.nowPlayingFormat, ["artist-title", "title"] as const, "artist-title"),
     nowPlayingFile: s.nowPlayingFile.trim(),
+    wnpHost: wnpHostOk(s.wnpHost.trim()) ? s.wnpHost.trim() : DEFAULTS.wnpHost,
+    wnpPort: wnpPortOk(s.wnpPort) ? s.wnpPort : DEFAULTS.wnpPort,
     tokenKind: oneOf(s.tokenKind, ["oauth", "streamer", "user", "bearer"] as const, "streamer"),
     ai: oneOf(s.ai, ["builtin", "groq", "anthropic", "ollama"] as const, "builtin"),
     aiQuality: oneOf(s.aiQuality, ["standard", "high"] as const, "standard"),
@@ -474,6 +482,20 @@ export function shareUrlProblem(changes: Partial<Pick<Settings, "shareUrl">>): s
   return "The sharing address must start with https:// (http:// is fine only on this computer).";
 }
 
+/** Empty, or a computer's name or address alone; same rule as wnpAddress in backend/src/whatsnowplaying-address.ts, keep them alike */
+const wnpHostOk = (host: string) =>
+  !host || (/^[\w.:-]+$/.test(host) && !/^[^:]*:[^:]*$/.test(host) && URL.canParse(`ws://${host.includes(":") ? `[${host}]` : host}:8899/wsstream`));
+const wnpPortOk = (port: number) => Number.isInteger(port) && port >= 1 && port <= 65535;
+
+/** Why What's Now Playing's computer or port can't be saved as typed, or null; refused, as `sanitize` would put back the default */
+export function wnpProblem(changes: Partial<Pick<Settings, "wnpHost" | "wnpPort">>): string | null {
+  if (changes.wnpHost !== undefined && !wnpHostOk(changes.wnpHost.trim())) {
+    return "What's Now Playing's computer: type just its name or address, like 192.168.1.20, or leave it empty for this computer.";
+  }
+  if (changes.wnpPort !== undefined && !wnpPortOk(changes.wnpPort)) return "What's Now Playing's port must be a whole number from 1 to 65535. It's 8899 unless you changed it there.";
+  return null;
+}
+
 /** An http or https address, or null: Ollama is only reached over those */
 function webAddress(s: string): string | null {
   try {
@@ -486,7 +508,7 @@ function webAddress(s: string): string | null {
 
 /** What the window may change; sign-in details and automatic fallbacks are the app's */
 export const EDITABLE: ReadonlyArray<keyof Settings> = [
-  "setupComplete", "songSource", "channel", "token", "seChannel", "seJwt", "nowPlayingPreset", "nowPlayingFile", "nowPlayingFormat", "displayName", "originals", "liveLearns", "prepareSongs", "twitchAbout", "nowPlaying", "creditBubble", "liveLearnBanner", "shareFacts", "shareUrl", "shareChannel", "shareKey",
+  "setupComplete", "songSource", "channel", "token", "seChannel", "seJwt", "nowPlayingPreset", "nowPlayingFile", "nowPlayingFormat", "wnpHost", "wnpPort", "displayName", "originals", "liveLearns", "prepareSongs", "twitchAbout", "nowPlaying", "creditBubble", "liveLearnBanner", "shareFacts", "shareUrl", "shareChannel", "shareKey",
   "myFacts", "myOriginals", "ai", "aiQuality", "groqKey", "anthropicKey", "ollamaUrl", "ollamaModel",
   "bubbleSize", "bubbleArea", "verticalBubbleSize", "verticalArea", "canvasWidth", "canvasHeight", "verticalCanvasWidth", "verticalCanvasHeight", "bubbleStyle", "bubbleIcon", "customColors", "accentColor", "backgroundColor", "factsPerSong", "intervalSeconds", "durationSeconds", "staleMinutes", "wrongKey", "port", "startAtLogin",
   "updateChannel",
@@ -622,6 +644,8 @@ export function toServerEnv(
     } else {
       Object.assign(env, { NOW_PLAYING_PRESET: "none", NOW_PLAYING_FILE: s.nowPlayingFile, NOW_PLAYING_FORMAT: s.nowPlayingFormat });
     }
+  } else if (s.songSource === "whatsnowplaying") {
+    Object.assign(env, { SONG_SOURCE: "whatsnowplaying", WNP_HOST: s.wnpHost || "127.0.0.1", WNP_PORT: String(s.wnpPort) });
   } else {
     Object.assign(env, {
       // A name to talk about the streamer; signed in, the ID is what it follows
@@ -645,6 +669,8 @@ export function songSourceReady(s: Settings): boolean {
   if (s.songSource === "streamelements") return !!s.seJwt;
   // The server knows where each preset's file is; another app's needs one chosen
   if (s.songSource === "nowplaying") return s.nowPlayingPreset !== "none" || !!s.nowPlayingFile;
+  // Nothing to sign in to, and the usual computer and port are filled in
+  if (s.songSource === "whatsnowplaying") return true;
   // The app's own sign-in follows the channel by ID, so no name is needed
   return !!s.token && (!!s.channel || (s.tokenKind === "oauth" && s.streamerId > 0));
 }

@@ -7,7 +7,8 @@ function every(ms: number): string {
 }
 
 /** The dashboard's line on how songs are heard: live with events connected, else the real poll interval (a file is always polled) */
-export function listeningLine(source: Pick<SongSource, "name" | "isEventStreamConnected" | "pollIntervalMs">): string {
+export function listeningLine(source: Pick<SongSource, "name" | "isEventStreamConnected" | "pollIntervalMs" | "listening">): string {
+  if (source.listening) return source.listening();
   const what = source.name === "StreamerSongList" ? "queue" : source.name === "StreamElements" ? "song requests" : "file";
   if (what !== "file" && source.isEventStreamConnected()) return `Hearing your ${what} live`;
   return `Checking your ${what === "queue" ? "list" : what} every ${every(source.pollIntervalMs())}`;

@@ -66,6 +66,13 @@ describe("backups", () => {
     expect(doctored.settings).toEqual({ factsPerSong: 3 });
   });
 
+  it("leave out where What's Now Playing runs, as they do the song source and file", () => {
+    const wnp = { ...mine, songSource: "whatsnowplaying" as const, wnpHost: "192.168.1.20", wnpPort: 9000 };
+    const made = makeBackup(wnp, { songFacts: null, wrongFacts: null }, "1.0.0");
+    for (const key of ["songSource", "wnpHost", "wnpPort"]) expect(made.settings).not.toHaveProperty(key);
+    expect(readBackup(JSON.stringify({ ...made, settings: { wnpHost: "someone-elses-computer", wnpPort: 1 } })).settings).toEqual({});
+  });
+
   it("never change which AI writes the facts", () => {
     const b = makeBackup({ ...mine, ai: "ollama", ollamaUrl: "http://studio-pc:11434" }, { songFacts: [], wrongFacts: {} }, "2.0.0-beta.11");
     expect(b.settings).not.toHaveProperty("ai");

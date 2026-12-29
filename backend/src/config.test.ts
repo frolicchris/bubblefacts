@@ -6,7 +6,7 @@ import path from "path";
 const SAVED = { ...process.env };
 const KEYS = [
   "SONG_SOURCE", "SSL_STREAMER_NAME", "SSL_ACCESS_TOKEN", "SE_CHANNEL", "SE_JWT", "STREAMER_DISPLAY_NAME", "AI_PROVIDER",
-  "NOW_PLAYING_FILE", "NOW_PLAYING_FORMAT", "NOW_PLAYING_PRESET", "OneDrive", "OneDriveConsumer", "OneDriveCommercial", "CREDIT_BUBBLE", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
+  "NOW_PLAYING_FILE", "NOW_PLAYING_FORMAT", "NOW_PLAYING_PRESET", "WNP_HOST", "WNP_PORT", "OneDrive", "OneDriveConsumer", "OneDriveCommercial", "CREDIT_BUBBLE", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
 ];
 
 function load(env: Record<string, string>) {
@@ -45,6 +45,13 @@ describe("config song source", () => {
       streamerDisplayName: "janeplays",
     });
     expect(load({ SONG_SOURCE: "streamelements", SE_JWT: "jwt", STREAMER_DISPLAY_NAME: "Jane" }).streamerDisplayName).toBe("Jane");
+  });
+
+  it("needs nothing with SONG_SOURCE=whatsnowplaying: this computer and its usual port", () => {
+    expect(load({ SONG_SOURCE: "whatsnowplaying" })).toMatchObject({ songSource: "whatsnowplaying", wnpHost: "127.0.0.1", wnpPort: 8899, sslAccessToken: "", nowPlayingFile: "" });
+    expect(load({ SONG_SOURCE: "whatsnowplaying", WNP_HOST: "192.168.1.20", WNP_PORT: "9000" })).toMatchObject({ wnpHost: "192.168.1.20", wnpPort: 9000 });
+    expect(() => load({ SONG_SOURCE: "whatsnowplaying", WNP_HOST: "http://192.168.1.20:8899" })).toThrow(/WNP_HOST must be/);
+    expect(() => load({ SONG_SOURCE: "whatsnowplaying", WNP_PORT: "70000" })).toThrow(/WNP_PORT must be/);
   });
 
   it("needs only the file with SONG_SOURCE=nowplaying, read as Artist - Title by default", () => {

@@ -41,6 +41,8 @@ Now playing file ─┘ reads the file   │
 | `backend/src/streamelements-client.ts` | StreamElements: reads the song request player and works out what's playing. |
 | `backend/src/astro-client.ts` | StreamElements' live song request events. |
 | `backend/src/now-playing-file.ts` | A text file a now-playing app (Streamling, Nightbot, What's Now Playing or another) keeps up to date. |
+| `backend/src/whatsnowplaying-client.ts` | What's Now Playing's live track changes, over its WebSocket. |
+| `backend/src/whatsnowplaying-address.ts` | The address of that WebSocket, and the check on the computer's name typed for it. |
 | `backend/src/now-playing-folder.ts` | Where a preset's folder is: `Documents`, or the same folder in OneDrive. |
 | `backend/src/youtube-title.ts` | Reads a song and artist out of a YouTube video title. |
 | `backend/src/youtube-metadata.ts` | Reads the exact song and artist of YouTube's auto-generated "- Topic" uploads. |
@@ -1402,6 +1404,48 @@ requests through its Media Request player:
 - Polls every `SE_POLL_INTERVAL_MS` (15 s), or 30 s while events arrive.
 - The entry has a title, an artist, the requester and the length; no play
   count, note or live-learn flag, so facts built from those don't appear.
+
+**What's Now Playing** (`whatsnowplaying-client.ts`),
+`SONG_SOURCE=whatsnowplaying`, for DJs (#661). Its own web server pushes each
+track over a WebSocket, `ws://<host>:8899/wsstream`, in 4.x and 5.x. The
+`whatsnowplaying` file preset below still works and is unchanged. What its
+source (4.0.0 to 5.2.2, `processes/webserver.py` and `db.py`) says, and what
+follows from it:
+
+- On connect it sends the last track after about a second, or waits for the
+  first one. Then it sends the whole track again at each change. There is no
+  subscribe message and no sign-in. The web server has been on by default
+  since 4.1.0.
+- A message is one JSON object of the template variables. Any can be null,
+  numbers arrive as text (its database stores them so), and `isrc` and
+  `musicbrainzartistid` are lists. Every field is checked on its own; a
+  message without a usable title is ignored. That covers `{"last": true}`,
+  sent when it closes.
+- A stopped player sends nothing, so the song stays on until the next one or
+  the stale-song limit (see `stale-song.ts`). The track's own length, when
+  sent, raises that limit for a long mix.
+- Its last track can be hours old when BubbleFacts connects. 5.x says when it
+  took the track up (`track_received`): past 15 minutes (`STALE_AFTER_MS`, the
+  file's rule) it means no song. 4.x doesn't say. The song already being
+  followed is never dropped this way.
+- Identity is artist and title, so the track a reconnect sends again is the
+  same song. A lost connection keeps the song for 60 s (`SONG_KEPT_MS`), then
+  ends it.
+- Reconnects wait 1 s, doubling to 30 s, and start over once a connection has
+  held for a minute. Released versions neither send pings nor answer them
+  (they never read from this socket), so silence is normal and there is no
+  read timeout; TCP keep-alive finds a computer that went away. For the same
+  reason the socket is dropped, not closed politely.
+- Pictures travel in the message as base64, so it can be several MB. Over
+  64 MB (`MAX_MESSAGE_BYTES`) it is refused, and that connection doesn't count
+  as reached.
+- Health: connected counts as just fetched. Without a connection for 30 s it is
+  the same outage as an unreachable song list, so the dashboard says
+  "Reconnecting to What's Now Playing" and the app's watchdog leaves the
+  server running.
+- The ISRC and MusicBrainz IDs are kept on the queue entry. Nothing reads them
+  yet: using them to find the song needs its own accuracy check.
+- Logs name the error code, never the address, as logs can end up on stream.
 
 **Now playing file** (`now-playing-file.ts`), `SONG_SOURCE=nowplaying`, for
 apps that write the playing song into one text file:

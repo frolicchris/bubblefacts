@@ -23,7 +23,7 @@ import { buildInfo, versionLabel } from "./build";
 import { writeFileAtomic } from "./atomic-write";
 import { autostartEntry } from "./autostart";
 import {
-  BUBBLE_SCALE, VERTICAL_BUBBLE_SCALE, canvasProblem, customFactsProblem, styleEnv, shareUrlProblem, DEFAULTS, fromWindow, loadSettings, sanitize, saveSettings, secretsWaiting, unlockSecrets, secretsOf, secretsUnprotected, Settings, songSourceReady,
+  BUBBLE_SCALE, VERTICAL_BUBBLE_SCALE, canvasProblem, customFactsProblem, styleEnv, shareUrlProblem, wnpProblem, DEFAULTS, fromWindow, loadSettings, sanitize, saveSettings, secretsWaiting, unlockSecrets, secretsOf, secretsUnprotected, Settings, songSourceReady,
   serverSettingsSignature, styleFileName, styleFileOf, toServerEnv, writeMyPack, factsSaveProblem,
 } from "./settings";
 import { CLIENT_ID, refresh, revoke, signIn, SignInExpired } from "./signin";
@@ -393,8 +393,8 @@ async function doRefresh(): Promise<void> {
   } catch (err) {
     if (settings.refreshToken !== used) return;
     if (err instanceof SignInExpired) {
-      // A now playing file doesn't use the sign-in
-      if (settings.songSource === "nowplaying") return;
+      // A now playing file and What's Now Playing don't use the sign-in
+      if (settings.songSource === "nowplaying" || settings.songSource === "whatsnowplaying") return;
       signInExpired = true;
       send("state", state());
       notify("Sign in to StreamerSongList again", "BubbleFacts can't see your queue until you do. Open BubbleFacts and click Sign in.");
@@ -818,7 +818,7 @@ function applySettingsChange(previous: Settings, changes: Partial<Settings>): vo
 handle("save-settings", (_e, raw: Record<string, unknown>) => {
   const changes = fromWindow(raw ?? {});
   // The window checks first; this backstop means an over-long fact is never saved
-  const problem = customFactsProblem(changes) ?? shareUrlProblem(changes) ?? canvasProblem(changes, settings);
+  const problem = customFactsProblem(changes) ?? shareUrlProblem(changes) ?? canvasProblem(changes, settings) ?? wnpProblem(changes);
   if (problem) return { error: problem };
   const previous = settings;
   settings = mergeSettings(changes);
@@ -1127,7 +1127,7 @@ async function unlockSecretsOnceWindowIsUp(): Promise<void> {
 
 /** Setup is done but the keychain gave nothing back: ask for the sign-in again */
 function checkSignInSurvived(): void {
-  if (!settings.setupComplete || settings.songSource === "nowplaying") return;
+  if (!settings.setupComplete || settings.songSource === "nowplaying" || settings.songSource === "whatsnowplaying") return;
   const saved = settings.songSource === "streamelements" ? settings.seJwt : settings.token;
   if (!saved) signInExpired = true;
 }

@@ -140,9 +140,9 @@ describe("Settings", () => {
     expect(save).toContain("fillSettings();");
   });
 
-  it("offers the song sources as the same three cards as setup", () => {
+  it("offers the song sources as the same cards as setup", () => {
     const setup = cards(html, "setup-source");
-    expect(setup.map((c) => c.value)).toEqual(["streamersonglist", "streamelements", "nowplaying"]);
+    expect(setup.map((c) => c.value)).toEqual(["streamersonglist", "streamelements", "nowplaying", "whatsnowplaying"]);
     expect(cards(settings, "songSource")).toEqual(setup);
   });
 
@@ -161,7 +161,7 @@ describe("Settings", () => {
     const controls = new Set(tags.flatMap((t) => [...t.matchAll(/\b(?:name|id)="([^"]+)"/g)].map((m) => m[1])));
     for (const c of [
       "songSource", "channel", "token", "s-sign-in", "nowPlayingPreset", "nowPlayingFile", "s-np-choose", "nowPlayingFormat",
-      "seChannel", "seJwt", "displayName", "originals", "s-myoriginals", "liveLearns", "twitch-connect", "twitch-disconnect",
+      "wnpHost", "wnpPort", "seChannel", "seJwt", "displayName", "originals", "s-myoriginals", "liveLearns", "twitch-connect", "twitch-disconnect",
       "s-myfacts", "bubbleSize", "bubbleStyle", "customColors", "accentColor", "backgroundColor", "bubbleArea", "nowPlaying", "creditBubble", "liveLearnBanner", "factsPerSong",
       "intervalSeconds", "durationSeconds", "wrongKey", "startAtLogin", "updateChannel", "ai", "aiQuality", "groqKey",
       "anthropicKey", "ollamaUrl", "ollamaModel", "port", "backup-save", "backup-show", "backup-restore", "remove-data", "prepareSongs",
