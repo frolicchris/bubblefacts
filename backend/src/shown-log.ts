@@ -28,4 +28,14 @@ export class ShownLog {
     }
     this.aired?.add(song, fresh);
   }
+
+  /** The streamer marked these wrong: flagged in the aired record, under the words it holds */
+  wrong(song: SSLSong, facts: Fact[]): void {
+    this.aired?.markWrong(song, facts.map((f) => withoutRequesterName(f.text)));
+  }
+
+  /** Undo of the last Wrong */
+  undoWrong(): void {
+    this.aired?.undoWrong();
+  }
 }

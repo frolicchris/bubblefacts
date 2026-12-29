@@ -47,6 +47,8 @@ export interface AiredFact {
   url?: string;
   /** ISO date */
   at: string;
+  /** The streamer marked it wrong */
+  wrong?: boolean;
 }
 
 /** The aired facts in what the server or the file gave, skipping anything else */
@@ -73,19 +75,27 @@ function airedLine(a: AiredFact): string {
   return `${when(a.at)} "${a.title}"${artist ? ` by ${artist}` : ""} (${sourceOf(a)}): ${a.text}`;
 }
 
+/** The date on the streamer's own clock: an evening stream is already tomorrow in UTC */
+function localDate(at: string): string {
+  const d = new Date(at);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 /** A pause this long between two facts on the overlay ends one stream and starts the next */
 export const STREAM_GAP_MS = 3 * 60 * 60 * 1000;
 
 /**
  * The facts the last stream showed, as text to paste anywhere: each song once per play, its facts
  * under it with their sources. The last stream is the newest run of facts with no 3-hour pause.
+ * Facts marked wrong are left out: this text is for posting.
  */
 export function streamFactsText(aired: AiredFact[]): { text: string; count: number } {
   let start = aired.length - 1;
   while (start > 0 && Date.parse(aired[start].at) - Date.parse(aired[start - 1].at) < STREAM_GAP_MS) start--;
-  const stream = aired.slice(Math.max(start, 0));
+  const stream = aired.slice(Math.max(start, 0)).filter((a) => !a.wrong);
   if (!stream.length) return { text: "", count: 0 };
-  const lines = [`Facts shown on stream, ${when(stream[0].at).slice(0, 10)}`];
+  const lines = [`Facts shown on stream, ${localDate(stream[0].at)}`];
   let song = "";
   for (const a of stream) {
     const artist = withoutArtistNote(a.artist);
