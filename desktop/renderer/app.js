@@ -1646,6 +1646,26 @@
     setResult(result, r.ok ? "✓ Connected." : r.reason, r.ok ? "ok" : "bad");
   });
 
+  $("#s-ai-licia").addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    // Not disabled, which would drop keyboard focus
+    if (button.dataset.running) return;
+    button.dataset.running = "1";
+    const result = $("#s-ai-licia-result");
+    setResult(result, "Waiting for you to choose Allow in ai_licia's window...");
+    const r = await api.connectAiLicia();
+    delete button.dataset.running;
+    if (r.state) {
+      // Saved already: these fields show it; other edits stay as typed
+      state = r.state;
+      for (const name of ["shareFacts", "shareUrl", "shareChannel", "shareKey"]) settingsDraft.delete(name);
+      renderNotices();
+      fillSettings();
+      renderDraftNote();
+    }
+    setResult(result, r.ok ? `✓ ${r.message}` : r.message, r.ok ? "ok" : "bad");
+  });
+
   function showSettingsSource() {
     const source = form.elements.songSource.value;
     const se = source === "streamelements";

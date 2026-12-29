@@ -9,6 +9,7 @@ export type AskChannel =
   | "test-connection"
   | "test-streamelements"
   | "test-sharing"
+  | "connect-ai-licia"
   | "import-look"
   | "read-ready-look"
   | "save-look"

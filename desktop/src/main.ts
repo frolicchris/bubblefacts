@@ -8,6 +8,7 @@ import { readReadyLook } from "./ready-looks";
 import os from "os";
 import path from "path";
 import { pathToFileURL } from "url";
+import { registerAiLiciaConnect } from "./ai-licia-connect";
 import { testSharing, testSongList, testStreamElements } from "./checks";
 import { registerSelfUpdate } from "./self-update";
 import { MODEL, MODEL_HIGH, modelFor, ModelFile, modelPath, modelReady } from "./model";
@@ -835,6 +836,22 @@ handle("save-settings", (_e, raw: Record<string, unknown>) => {
   return state();
 });
 
+/** Connect ai_licia (ai-licia-connect.ts): fills in and saves the sharing settings */
+const aiLicia = registerAiLiciaConnect({
+  handle,
+  version: () => app.getVersion(),
+  settingsReady: () => !secretsWaiting(),
+  save: (changes) => {
+    const previous = settings;
+    settings = mergeSettings(changes);
+    applySettingsChange(previous, changes);
+  },
+  test: testSharing,
+  state,
+  note: (line) => supervisor.note(line),
+  shown,
+});
+
 // --- Connect Twitch (optional, #47) ---
 
 const twitch = new TwitchSession(
@@ -971,6 +988,7 @@ handle("remove-data", async () => {
   if (response !== 0) return false;
   quitting = true;
   aiDownload.abort();
+  aiLicia.stop();
   supervisor.stop();
   if (refreshTimer) clearTimeout(refreshTimer);
   await revoke(settings.refreshToken);
@@ -1082,6 +1100,7 @@ app.on("activate", showWindow);
 app.on("before-quit", () => {
   quitting = true;
   aiDownload.abort();
+  aiLicia.stop();
   supervisor.stop();
 });
 // Frees the hands-free Wrong key for other apps
