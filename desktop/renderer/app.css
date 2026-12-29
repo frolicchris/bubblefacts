@@ -52,7 +52,7 @@ h2 { font-size: 17px; margin: 0 0 10px; color: var(--gold); }
 
 label, .label { display: block; font-weight: 600; margin: 14px 0 6px; }
 label.inline, .checks label { display: flex; gap: 10px; align-items: center; font-weight: 400; margin: 6px 0; }
-input[type="text"], input[type="password"], input[type="number"], select, textarea {
+input[type="text"], input[type="url"], input[type="password"], input[type="number"], select, textarea {
   width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
   background: #0a0c22; border: 1px solid var(--field-border); border-radius: 6px;
 }
