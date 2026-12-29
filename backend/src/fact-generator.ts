@@ -15,6 +15,7 @@ import { artistByTitle, cachedArtistByTitle, musicbrainzFacts, statedYear, state
 import { standardBreach } from "./content-standard";
 import { articleItem, artistFacts, songItemFacts, wikidataFacts } from "./wikidata";
 import { artistGoodFacts, clearArtistGoodCache } from "./artist-good";
+import { musicianQuotes } from "./musician-quotes";
 import { loadedCaption } from "./neutral-wording";
 import { alreadySaid, BoxFact, boxMisfit, clearInfoboxCache, infoboxFacts, PLATFORM_TAG, valuesIn } from "./infobox";
 import { factsOff, findSongFacts, hasOwnFacts, songFactLines, songIdentity } from "./song-facts";
@@ -922,6 +923,12 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
   const artistFact = fromData.find((f) => artistSentences.has(f) && !structured.includes(f) && !alreadySaid(valuesIn(f), freshTexts));
   if (artistFact) structured.push(artistFact);
   const cites = new Map(usable.flatMap((c) => (c.cited !== undefined ? [[c.plain, c.cited] as const] : [])));
+  // One quote from a maker of the song, word for word from its own article, in a caption's place
+  const quote = aboutTheSong(read, context) ? musicianQuotes(articleText(page), artistNames(read.artist ?? ""), [track, ...artistNames(read.artist ?? "")]).find((q) => !recentList().includes(q.text)) : undefined;
+  if (quote && want > 1) {
+    structured.push(quote.text);
+    cites.set(quote.text, quote.evidence);
+  }
   // Sent facts first, as sent; captions fill the rest
   const room = early.length ? Math.max(0, Math.min(want, MAX_BUBBLES) - early.length) : want;
   const sent = early.map((f) => f.text);

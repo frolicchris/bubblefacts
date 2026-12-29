@@ -63,7 +63,7 @@ import { saveSongFacts, setFactsOff } from "./song-facts";
 import { loadSession, remainingFacts, saveSession } from "./session";
 import { Fact } from "./types";
 import { BoxSubject } from "./infobox";
-import { copiesExample, fetchGrounding } from "./fact-verifier";
+import { copiesExample, fetchGrounding, rememberArticle } from "./fact-verifier";
 import { articleItem, artistFacts, wikidataFacts } from "./wikidata";
 import { artistGoodFacts } from "./artist-good";
 import { artistByTitle, cachedArtistByTitle, musicbrainzFacts } from "./musicbrainz";
@@ -1377,6 +1377,34 @@ describe("how long the AI took for a song (issue #314)", () => {
     await generateFacts(ferry);
     expect(aiTimeFor(ferry)).toBeNull();
     expect(mockCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a quote from a maker of the song", () => {
+  const page = 'Harbor Lights (Velvet Lark song)\n"Harbor Lights" is a song by American dream pop band Velvet Lark, written by singer Ada Penn. ' + MODEL_LINES;
+  const words = '"I wrote the chorus on a broken piano."';
+  beforeEach(() => {
+    clearFactCache();
+    (config as { factVerification: boolean }).factVerification = true;
+    (fetchGrounding as jest.Mock).mockResolvedValue(page);
+    mockCreate.mockResolvedValue(reply(MODEL_LINES));
+    rememberArticle("Harbor Lights (Velvet Lark song)", `${page.split("\n")[1]}\n\n== Background ==\nPenn said, ${words}`);
+  });
+  afterEach(() => clearFactCache());
+
+  it("shows it word for word, with the article as its source, and still keeps to the count", async () => {
+    const facts = await generateFacts({ title: "Harbor Lights", artist: "Velvet Lark" });
+    const quote = facts.find((f) => f.text === `Ada Penn: ${words}`);
+    expect(quote).toMatchObject({ source: "Wikipedia: Harbor Lights (Velvet Lark song)", url: "https://en.wikipedia.org/wiki/Harbor_Lights_(Velvet_Lark_song)", evidence: `Penn said, ${words}` });
+    expect(facts.length).toBeLessThanOrEqual(config.factsPerSong);
+  });
+
+  it("isn't taken from an article about something else, such as the artist", async () => {
+    const band = "Velvet Lark\nVelvet Lark is an American dream pop band. " + MODEL_LINES;
+    (fetchGrounding as jest.Mock).mockResolvedValue(band);
+    rememberArticle("Velvet Lark", `${band.split("\n")[1]} Its singer is Ada Penn.\n\n== Background ==\nPenn said, ${words}`);
+    const facts = await generateFacts({ title: "Harbor Lights", artist: "Velvet Lark" });
+    expect(facts.some((f) => f.text.includes(words))).toBe(false);
   });
 });
 
