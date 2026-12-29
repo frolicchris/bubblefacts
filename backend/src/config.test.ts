@@ -101,6 +101,15 @@ describe("config song source", () => {
     expect(read("")).toBeNull();
   });
 
+  it("follows VirtualDJ's history with the VirtualDJ preset, read as a tracklist", () => {
+    expect(load({ SONG_SOURCE: "nowplaying", NOW_PLAYING_PRESET: "virtualdj" })).toMatchObject({
+      nowPlayingPreset: "virtualdj",
+      nowPlayingFile: path.join(os.homedir(), "Documents", "VirtualDJ", "History", "tracklist.txt"),
+      nowPlayingFolder: "",
+      nowPlayingFormat: "tracklist",
+    });
+  });
+
   it("follows Nightbot's whole folder with the Nightbot preset, reading YouTube titles", () => {
     const folder = path.join(os.homedir(), "Documents", "Nightbot");
     expect(load({ SONG_SOURCE: "nowplaying", NOW_PLAYING_PRESET: "nightbot" })).toMatchObject({

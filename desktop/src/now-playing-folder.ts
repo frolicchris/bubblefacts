@@ -32,7 +32,9 @@ export function presetFolder(
 ): string {
   const usual = path.join(documents, ...folder);
   const drives = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial].map((d) => d?.trim()).filter((d): d is string => !!d);
-  const candidates = [usual, path.join(home, "Documents", ...folder), ...drives.map((d) => path.join(d, "Documents", ...folder))];
+  // Then AppData\Local (Windows): newer VirtualDJ installs keep their folder there, not in Documents
+  const local = env.LOCALAPPDATA?.trim();
+  const candidates = [usual, path.join(home, "Documents", ...folder), ...drives.map((d) => path.join(d, "Documents", ...folder)), ...(local ? [path.join(local, ...folder)] : [])];
   return candidates.find((c) => isDir(c)) ?? usual;
 }
 
@@ -48,18 +50,20 @@ export function folderShownInstead(
   return found === path.join(documents, ...folder) || found === path.join(home, "Documents", ...folder) ? "" : found;
 }
 
-/** What the picker names per preset: Streamling's and What's Now Playing's file, Nightbot's folder; "" for the usual Documents folder */
+/** What the picker names per preset: Streamling's, What's Now Playing's and VirtualDJ's file, Nightbot's folder; "" for the usual Documents folder */
 export function presetFoldersShown(
   env: NodeJS.ProcessEnv = process.env,
   home: string = os.homedir(),
   isDir?: (p: string) => boolean,
   documents: string = documentsDir(home)
-): { streamling: string; nightbot: string; whatsnowplaying: string } {
+): { streamling: string; nightbot: string; whatsnowplaying: string; virtualdj: string } {
   const streamling = folderShownInstead(["streamling", "livetext"], env, home, isDir, documents);
   const whatsnowplaying = folderShownInstead(["WhatsNowPlaying"], env, home, isDir, documents);
+  const virtualdj = folderShownInstead(["VirtualDJ", "History"], env, home, isDir, documents);
   return {
     streamling: streamling && path.join(streamling, "nowplaying-minimal.txt"),
     nightbot: folderShownInstead(["Nightbot"], env, home, isDir, documents),
     whatsnowplaying: whatsnowplaying && path.join(whatsnowplaying, "now-playing.txt"),
+    virtualdj: virtualdj && path.join(virtualdj, "tracklist.txt"),
   };
 }

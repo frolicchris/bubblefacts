@@ -64,6 +64,14 @@ export function tooSimilar(a: string, b: string): boolean {
   return shared / (ta.size + tb.size - shared) >= 0.5 || shared / Math.min(ta.size, tb.size) >= 0.7;
 }
 
+// Sentences of a bubble: a new one starts after . ! ? and a capital or quote ("W.A.S.P. formed" stays one)
+const sentencesOf = (s: string) => s.split(/(?<=[.!?])\s+(?=[A-Z"“])/);
+
+/** Some sentence of one says a sentence of the other: a packed data bubble is compared a sentence at a time */
+export function repeatsASentence(a: string, b: string): boolean {
+  return sentencesOf(a).some((x) => sentencesOf(b).some((y) => tooSimilar(x, y)));
+}
+
 const MAX_QUOTE_WORDS = 12;  // longest quote allowed
 export const plainQuotes = (s: string) => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").toLowerCase();
 

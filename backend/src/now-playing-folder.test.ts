@@ -8,6 +8,15 @@ const oneDrive = path.join(path.sep, "OneDrive", "Jane");
 const existing = (...dirs: string[]) => (p: string) => dirs.includes(p);
 
 describe("presetFolder", () => {
+  it("finds VirtualDJ in AppData\\Local when Documents has no VirtualDJ folder (newer installs)", () => {
+    const local = path.join(home, "AppData", "Local");
+    const history = path.join(local, "VirtualDJ", "History");
+    expect(presetFolder(["VirtualDJ", "History"], { LOCALAPPDATA: local }, home, existing(history))).toBe(history);
+    // An older install's Documents folder still comes first
+    const old = path.join(home, "Documents", "VirtualDJ", "History");
+    expect(presetFolder(["VirtualDJ", "History"], { LOCALAPPDATA: local }, home, existing(old, history))).toBe(old);
+  });
+
   it("uses the usual Documents folder first", () => {
     const env = { OneDrive: oneDrive };
     expect(presetFolder(["Nightbot"], env, home, existing(usual, path.join(oneDrive, "Documents", "Nightbot")))).toBe(usual);

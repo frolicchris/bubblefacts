@@ -1,6 +1,6 @@
 {
   "name": "bubblefacts",
-  "version": "2.4.0-beta.1",
+  "version": "2.4.0",
   "description": "Fact bubbles in OBS about the song you're playing, from StreamerSongList or StreamElements requests, or a now playing file. Facts come from Wikipedia (rewritten by a local or hosted LLM, screened deterministically), Wikidata and MusicBrainz.",
   "private": true,
   "scripts": {
@@ -23,14 +23,14 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "node-llama-cpp": "^3.22.4",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.14",
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "@types/ws": "^8.18.2",
-    "electron": "^44.12.1",
+    "electron": "^44.12.2",
     "electron-builder": "^26.18.0",
     "eslint": "^9.19.0",
     "jest": "^29.7.0",

@@ -91,6 +91,29 @@ the BubbleFacts folder in Documents.
 The Store listing links to the website's `support.html` (as the app's
 website) and `privacy.html`, so keep both pages at those addresses.
 
+## winget
+
+BubbleFacts is also in winget, Microsoft's command-line package manager
+(`winget install frolicchris.BubbleFacts`). winget installs the regular
+Windows installer straight from the GitHub release. Like the Store, it does
+not pick up new releases by itself: every full release needs a pull request to
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), step 12 of
+the checklist below. [Komac](https://github.com/russellbanks/Komac) makes it
+from a Mac (`brew install komac`); it copies the description and tags from the
+version already in winget and only changes the version, installer and hash:
+
+```bash
+GITHUB_TOKEN=$(gh auth token) komac update frolicchris.BubbleFacts \
+  --version X.Y.Z \
+  --urls https://github.com/frolicchris/bubblefacts/releases/download/vX.Y.Z/BubbleFacts-X.Y.Z-windows-x64.exe \
+  --submit
+```
+
+The token needs the `repo` or `public_repo` scope. Microsoft's checks run on the
+pull request and a moderator merges it, usually within a few days; if a check
+fails, the bot comments with the reason. Betas and release candidates don't go
+to winget.
+
 ## Update signing key
 
 The in-app update installs only a release whose `SHA256SUMS.txt` has a valid
@@ -204,6 +227,8 @@ not once per pull request: each raise prepares every saved song again.
     published release and submit it in Partner Center, as in "Microsoft Store
     package" above. Once certification passes, the listing shows the new
     version.
+12. Full releases only: submit the new version to winget with `komac update`,
+    as in "winget" above, and check that the pull request's validation passes.
 
 ## Release candidates and the final release
 

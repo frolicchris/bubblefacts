@@ -436,6 +436,14 @@ describe("Now playing file", () => {
     expect(sanitize({ ...DEFAULTS, nowPlayingPreset: "whatsnowplaying" }).nowPlayingPreset).toBe("whatsnowplaying");
   });
 
+  it("starts the server on VirtualDJ's history, read as a tracklist, with nothing typed", () => {
+    const env = toServerEnv({ ...streamling, nowPlayingPreset: "virtualdj", nowPlayingFile: "/left/over.txt", nowPlayingFormat: "title" }, paths);
+    expect(env).toMatchObject({ SONG_SOURCE: "nowplaying", NOW_PLAYING_PRESET: "virtualdj", NOW_PLAYING_FORMAT: "tracklist" });
+    expect(env.NOW_PLAYING_FILE).toBeUndefined();
+    expect(sanitize({ ...DEFAULTS, nowPlayingPreset: "virtualdj" }).nowPlayingPreset).toBe("virtualdj");
+    expect(songSourceReady({ ...streamling, nowPlayingPreset: "virtualdj" })).toBe(true);
+  });
+
   it("is ready with Streamling, Nightbot or What's Now Playing, or once a file is chosen", () => {
     expect(songSourceReady(streamling)).toBe(true);
     expect(songSourceReady({ ...streamling, nowPlayingPreset: "whatsnowplaying" })).toBe(true);

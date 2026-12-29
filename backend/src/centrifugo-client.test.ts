@@ -104,7 +104,8 @@ describe("CentrifugoStream", () => {
     };
     const connected = await start(undefined, { stableMs: 60_000, readTimeoutMs: 60_000 });
     await waitFor(() => connected.mock.calls.length >= 2, 4000);
-    await new Promise((r) => setTimeout(r, 50));
+    // Wait for the second drop itself, not a fixed pause: a slow Windows runner took over 50 ms (#654)
+    await waitFor(() => (stream as any).reconnectDelayMs !== 2_000, 4000);
     expect((stream as any).reconnectDelayMs).toBe(4_000);
   });
 

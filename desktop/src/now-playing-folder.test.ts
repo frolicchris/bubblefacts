@@ -25,12 +25,17 @@ describe("the folder the picker names", () => {
     expect(presetFoldersShown({ OneDrive: oneDrive }, home, existing(wnp)).whatsnowplaying).toBe(path.join(wnp, "now-playing.txt"));
   });
 
+  it("names VirtualDJ's tracklist for the window when Documents is elsewhere", () => {
+    const history = path.join(oneDrive, "Documents", "VirtualDJ", "History");
+    expect(presetFoldersShown({ OneDrive: oneDrive }, home, existing(history)).virtualdj).toBe(path.join(history, "tracklist.txt"));
+  });
+
   it("names Streamling's file and Nightbot's folder for the window, each empty when Documents is where it usually is", () => {
     const streamling = path.join(oneDrive, "Documents", "streamling", "livetext");
     const env = { OneDrive: oneDrive };
-    expect(presetFoldersShown(env, home, existing(streamling))).toEqual({ streamling: path.join(streamling, "nowplaying-minimal.txt"), nightbot: "", whatsnowplaying: "" });
-    expect(presetFoldersShown(env, home, existing(moved))).toEqual({ streamling: "", nightbot: moved, whatsnowplaying: "" });
-    expect(presetFoldersShown({}, home, existing())).toEqual({ streamling: "", nightbot: "", whatsnowplaying: "" });
+    expect(presetFoldersShown(env, home, existing(streamling))).toEqual({ streamling: path.join(streamling, "nowplaying-minimal.txt"), nightbot: "", whatsnowplaying: "", virtualdj: "" });
+    expect(presetFoldersShown(env, home, existing(moved))).toEqual({ streamling: "", nightbot: moved, whatsnowplaying: "", virtualdj: "" });
+    expect(presetFoldersShown({}, home, existing())).toEqual({ streamling: "", nightbot: "", whatsnowplaying: "", virtualdj: "" });
   });
 
   it("tries the system's Documents folder first, then the home one", () => {
@@ -50,11 +55,12 @@ describe("the server's copy", () => {
   };
   const system = path.join(path.sep, "Redirected", "Jane", "Documents");
   const consumer = path.join(path.sep, "OneDriveConsumer");
-  const drives = { OneDrive: oneDrive, OneDriveConsumer: consumer, OneDriveCommercial: " " };
+  const local = path.join(home, "AppData", "Local");
+  const drives = { OneDrive: oneDrive, OneDriveConsumer: consumer, OneDriveCommercial: " ", LOCALAPPDATA: local };
 
   it("finds the same folder, given the Documents folder the app passes the server", () => {
-    for (const folder of [["Nightbot"], ["streamling", "livetext"]]) {
-      const places = [system, path.join(home, "Documents"), path.join(oneDrive, "Documents"), path.join(consumer, "Documents")].map((d) => path.join(d, ...folder));
+    for (const folder of [["Nightbot"], ["streamling", "livetext"], ["VirtualDJ", "History"]]) {
+      const places = [...[system, path.join(home, "Documents"), path.join(oneDrive, "Documents"), path.join(consumer, "Documents")].map((d) => path.join(d, ...folder)), path.join(local, ...folder)];
       // Every mix of these folders existing, from none to all of them
       for (let mask = 0; mask < 1 << places.length; mask++) {
         const isDir = existing(...places.filter((_, i) => mask & (1 << i)));
