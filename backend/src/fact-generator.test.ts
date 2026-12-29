@@ -1760,6 +1760,15 @@ describe("a song played again in the same stream (#588)", () => {
     expect(again[2].source).toBe(SOURCE.wikidata);
   });
 
+  it("skips an artist fact that says a fact not shown yet in other words, sentence by sentence (seen live, 2026-12-09)", async () => {
+    // A dotted name like "W.A.S.P." has no word long enough to count, so only the rest of each sentence is compared
+    const dotted = { title: "Paper Engine", artist: "K.E.Y." };
+    const band = [fact("K.E.Y. was formed in Duluth, Minnesota in 1990.", "Wikipedia: K.E.Y.", 0), fact("Paper Engine came out in 1999.", SOURCE.wikidata, 1)];
+    (artistFacts as jest.Mock).mockResolvedValueOnce(["K.E.Y. formed in Duluth in 1990. Genres include dream pop and shoegaze. Record labels include Lantern Records."]);
+    const again = await factsForReplay(dotted, band, new Set(["Paper Engine came out in 1999."]));
+    expect(again.map((f) => f.text)).toEqual(["K.E.Y. was formed in Duluth, Minnesota in 1990."]);
+  });
+
   it("shows fewer bubbles when the artist has nothing new either", async () => {
     (artistFacts as jest.Mock).mockResolvedValueOnce(["Harbor Lights came out in 1999."]);
     expect((await factsForReplay(song, facts, shown)).map((f) => f.text)).toEqual(["Requested by dana_k.", "This one is for my cat."]);

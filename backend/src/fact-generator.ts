@@ -3,7 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import { config } from "./config";
 import { Fact, SSLQueueItem, SSLSong } from "./types";
-import { aboutTheSong, articleText, artistNames, companionOf, companionPages, curatedFacts, resetCuratedTurns, dropVersionTags, editionNotInTitle, settledRevision, isCoverOf, isPerformerArticle, isPlaceholderRequest, notForStream, namesLoosely, normalizeTitle, otherParts, resolveGameAndTrack, restatesRequest, RESTATES_REQUEST, screenAnswer, screenCaptions, screenRest, splitGameAndTrack, support, supportingSentence, tooSimilar, withSearches, findReference, howSure, streamerHandle, sureArticle } from "./fact-verifier";
+import { aboutTheSong, articleText, artistNames, companionOf, companionPages, curatedFacts, resetCuratedTurns, dropVersionTags, editionNotInTitle, settledRevision, isCoverOf, isPerformerArticle, isPlaceholderRequest, notForStream, namesLoosely, normalizeTitle, otherParts, resolveGameAndTrack, restatesRequest, RESTATES_REQUEST, screenAnswer, screenCaptions, screenRest, splitGameAndTrack, support, supportingSentence, repeatsASentence, tooSimilar, withSearches, findReference, howSure, streamerHandle, sureArticle } from "./fact-verifier";
 import type { Caption, SureArticle } from "./fact-verifier";
 import { Candidate, MAX_BUBBLES, isLeadSentence, rankFacts } from "./fact-ranking";
 import { isNotMusic } from "./not-music";
@@ -291,10 +291,18 @@ function toFacts(
   context = "",
   cites: ReadonlyMap<string, string> = new Map()
 ): Fact[] {
-  const told = lines.filter((text) => {
-    if (WRITTEN_BY_STREAMER.has(sourceOf(text)) || !restatesRequest(text, song)) return true;
-    console.log("[Screen] DROP (repeats the request)");
-    return false;
+  const told = lines.filter((text, i) => {
+    if (WRITTEN_BY_STREAMER.has(sourceOf(text))) return true;
+    if (restatesRequest(text, song)) {
+      console.log("[Screen] DROP (repeats the request)");
+      return false;
+    }
+    // Says an earlier bubble again in other words: "W.A.S.P. formed in Los Angeles in 1982. Genres…", then "…was formed in Los Angeles, California in 1982."
+    if (lines.slice(0, i).some((t) => !WRITTEN_BY_STREAMER.has(sourceOf(t)) && repeatsASentence(t, text))) {
+      console.log("[Screen] DROP (says an earlier fact again)");
+      return false;
+    }
+    return true;
   });
   const page = context.split("\n")[0];
   const spotFor = spotsForSong(song);
@@ -550,7 +558,7 @@ export async function factsForReplay(song: SSLSong, facts: Fact[], shown: Readon
     const about = game || read.artist;
     const taken = new Set([...shown, ...unseen.map((f) => f.text), ...recentList()]);
     extra = onStandard(await artistFacts(about), [about])
-      .filter((f) => !taken.has(f) && !restatesRequest(f, song) && !unseen.some((u) => tooSimilar(f, u.text)))
+      .filter((f) => !taken.has(f) && !restatesRequest(f, song) && !unseen.some((u) => repeatsASentence(f, u.text)))
       .slice(0, Math.min(used, REPLAY_ARTIST_FACTS));
   }
   console.log(`[FactGen] "${withoutRequestCredit(song.title)}": played again this stream, ${unseen.length} of ${facts.length} facts not shown yet, ${extra.length} about the artist`);
@@ -779,7 +787,7 @@ async function groundedFacts(song: SSLSong, entry: SSLQueueItem | null, want: nu
     if (sameName || dataOnly) noArtistFacts.add(songKey(song));
     const extra = !sameName && !dataOnly && data.length + taggedFor(song).pool.length < 2 ? fresh(onStandard(await artistFacts(about), [about])).slice(0, 2) : [];
     for (const f of extra) setCapped(structuredLabel, f, SOURCE.wikidata, MAX_KEPT);
-    const shown = rankedData([...data, ...extra.filter((f) => !data.includes(f))], want);
+    const shown = rankedData([...data, ...extra.filter((f) => !data.some((d) => repeatsASentence(d, f)))], want);
     if (shown.length) {
       remember(shown);
       record(asked, structuredLabel.get(shown[0]) === SOURCE.musicbrainz ? "musicbrainz" : "wikidata", shown.length);

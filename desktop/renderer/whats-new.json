@@ -1,4 +1,29 @@
 {
+  "2.4.0": [
+    "One-click setup for VirtualDJ under Now playing file, with no helper app, even on the free VirtualDJ.",
+    "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
+    "Fewer misleading facts, and no two bubbles that say the same fact in different words.",
+    "Your own facts are kept in their own file, apart from your settings."
+  ],
+  "2.4.0-rc.1": [
+    "One-click setup for VirtualDJ under Now playing file, with no helper app, even on the free VirtualDJ.",
+    "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
+    "Fewer misleading facts, and no two bubbles that say the same fact in different words.",
+    "Your own facts are kept in their own file, apart from your settings."
+  ],
+  "2.4.0-beta.4": [
+    "Fixed: a song no longer shows two bubbles that say the same fact in different words.",
+    "Fixed: VirtualDJ songs are found on newer Windows installs, which keep VirtualDJ's files in AppData."
+  ],
+  "2.4.0-beta.3": [
+    "One-click setup for VirtualDJ under Now playing file, with no helper app.",
+    "Fixed: VirtualDJ songs are found on newer Windows installs, which keep VirtualDJ's files in AppData."
+  ],
+  "2.4.0-beta.2": [
+    "One-click setup for VirtualDJ, with no helper app, even on the free VirtualDJ.",
+    "Very long streams no longer make BubbleFacts use more and more memory.",
+    "On Mac and Windows, BubbleFacts runs only its own unchanged files."
+  ],
   "2.4.0-beta.1": [
     "Set your canvas size in Settings, and bubbles fit canvases that aren't 16:9.",
     "Fewer misleading facts, and a song played again gets facts it hasn't shown.",

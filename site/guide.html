@@ -173,6 +173,7 @@
               <li>Using Streamling on Windows? Leave <span class="ui">Streamling</span> picked. BubbleFacts reads the file Streamling keeps in your Documents folder, so there is nothing to choose.</li>
               <li>Using Nightbot's desktop app on Windows or Mac? Pick <span class="ui">Nightbot</span>. BubbleFacts reads the newest song file Nightbot keeps in <span class="ui">Documents/Nightbot</span>, so there is nothing to choose. Keep Nightbot's desktop app running while you play, since it writes the file.</li>
               <li>A DJ using <a href="https://whatsnowplaying.github.io/whats-now-playing/">What's Now Playing</a> on Windows, Mac or Linux? Pick <span class="ui">What's Now Playing</span>. BubbleFacts reads the file it keeps in <span class="ui">Documents/WhatsNowPlaying</span>, so there is nothing to choose. Keep What's Now Playing running while you play, and leave its <span class="ui">Text Template</span> as it came.</li>
+              <li>A DJ using VirtualDJ on Windows or Mac? Pick <span class="ui">VirtualDJ</span> (BubbleFacts 2.4.0 and later). BubbleFacts reads the last song in the history VirtualDJ keeps in <span class="ui">Documents/VirtualDJ/History/tracklist.txt</span> (on newer Windows installs, <span class="ui">AppData\Local\VirtualDJ\History</span>), so there is nothing to choose and no other app to install. VirtualDJ adds a song to its history once it has played for a while, 45 seconds unless you changed it, so the bubbles start then. To make that sooner, open VirtualDJ's <span class="ui">Settings</span>, then <span class="ui">Options</span>, search for <span class="ui">historyDelay</span>, and lower it.</li>
               <li>Using another app? Pick <span class="ui">Another app's file</span>, click <span class="ui">Choose file</span>, and select the text file your app writes the song to. Using the <a href="https://nowplayingapp.com/">Now Playing app</a>? In that app, add a File Output with the template <code>{{artist}} - {{title}}</code>, then choose that file here. File Output needs the app's Pro version.</li>
               <li>Tell BubbleFacts how the line reads: <span class="ui">Artist - Title</span>, or <span class="ui">Title only</span>.</li>
               <li>Click <span class="ui">Continue</span>, and setup moves on.</li>
@@ -421,6 +422,16 @@
             </ol>
             <p>Once a song has been shared, Settings shows which one and when, for example "Last shared: Paper Lanterns, 7:42 PM".</p>
             <p>Only the song, its facts and the next song's name are sent, never who requested a song, and it's off until you turn it on. Pausing bubbles pauses sharing too. If your song list shows the same song for a long time (10 minutes, unless you change it), BubbleFacts stops its bubbles and tells the other app the song may have changed; both start again by themselves with your next song. Time with bubbles paused doesn't count. Play long medleys? In <span class="ui">Settings</span>, then <span class="ui">Bubbles</span>, raise <span class="ui">Take a song as over after (minutes)</span>, from 5 to 60. If you close BubbleFacts the other app forgets the song within a few minutes. See the <a href="privacy.html">privacy page</a>.</p>
+            <h4 id="ai-licia">With ai_licia</h4>
+            <p>BubbleFacts works with ai_licia, the AI co-host for streams. Once they're connected, ask your ai_licia what's playing, what's next in your StreamerSongList queue, or for a fact about the song.</p>
+            <ol>
+              <li>Sign in to the <a href="https://dashboard.getailicia.com/">ai_licia Streamer Dashboard</a>, open <span class="ui">My account</span>, then <span class="ui">Settings</span>, and copy your API key.</li>
+              <li>In BubbleFacts, open <span class="ui">Settings</span> and turn on <span class="ui">Share song facts with other apps</span>.</li>
+              <li>For the address, enter <code>https://api.getailicia.com/v1/events</code></li>
+              <li>Enter the name of the channel you use with ai_licia, and paste the key.</li>
+              <li>Click <span class="ui">Test connection</span>, then save.</li>
+            </ol>
+            <p>If the test says the key or channel is wrong, check that the key belongs to that channel. Keep the key private, and off your stream while you copy it.</p>
             <h3 id="backups">Your facts are backed up</h3>
             <ul>
               <li><strong>Your facts are backed up for you.</strong> BubbleFacts saves a copy of your settings and facts whenever they change, without your sign-in, your keys, which AI writes your facts, or the facts <a href="#prepare">Prepare my songs</a> wrote. To move to a new computer, open <span class="ui">Settings</span>, then <span class="ui">General</span>, then <span class="ui">Advanced</span>, click <span class="ui">Back up…</span>, and use <span class="ui">Restore…</span> on the new one.</li>
