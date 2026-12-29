@@ -32,6 +32,7 @@ export type AskChannel =
   | "install-update"
   | "report-problem"
   | "report-beta"
+  | "check-setup"
   | "copy-report"
   | "copy-stream-facts"
   | "report-fact"
