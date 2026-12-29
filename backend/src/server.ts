@@ -8,6 +8,7 @@ import { SongListClient, setAccessToken } from "./songlist-client";
 import { SongSource } from "./song-source";
 import { StreamElementsClient } from "./streamelements-client";
 import { NowPlayingFileSource } from "./now-playing-file";
+import { WhatsNowPlayingClient } from "./whatsnowplaying-client";
 import { factsTookLine, listeningLine } from "./listening";
 import { factsForReplay, prepareSong, prepModelName, releasePrepModel, streamModelName, aiTimeFor, paceReport, allowedFacts, forgetTwitchAbout, pulledWithWrong, positionsFor, primeFacts, showsBanner, recentShown, restoreRecent, forgetSong, selfTest, setCurrentSong, generateFacts, factStats, markWrong, outcomeFor, ownFactKind, STRUCTURED, unmarkWrong, warmUpBuiltin, spotsForSong, verticalPositionsFor } from "./fact-generator";
 import { checkSetup } from "./setup-check";
@@ -60,6 +61,7 @@ const wss = new WebSocketServer({
 const songList: SongSource =
   config.songSource === "streamelements" ? new StreamElementsClient()
   : config.songSource === "nowplaying" ? new NowPlayingFileSource()
+  : config.songSource === "whatsnowplaying" ? new WhatsNowPlayingClient()
   : new SongListClient();
 
 interface Client {
@@ -890,7 +892,7 @@ songList.onNextSongChange?.(() => shareNow());
 // Listen before connecting upstream, so a slow API never delays the overlay's socket
 server.listen(config.port, config.host, () => {
   console.log(`[Server] Listening on http://${config.host}:${config.port} (AI: ${config.aiProvider}, topic: ${config.topic})`);
-  console.log(`[Server] Tracking streamer "${config.sslStreamerName || config.seChannel || (config.songSource === "nowplaying" ? config.streamerDisplayName : "(from the token)")}" on ${songList.name}`);
+  console.log(`[Server] Tracking streamer "${config.sslStreamerName || config.seChannel || (config.songSource === "nowplaying" || config.songSource === "whatsnowplaying" ? config.streamerDisplayName : "(from the token)")}" on ${songList.name}`);
 });
 
 void warmUpBuiltin();

@@ -19,7 +19,7 @@ jest.mock("electron", () => ({
 }));
 
 import { checkStyleLook, readStyleFile } from "./style-file";
-import { canvasProblem, customFactsProblem, factsAreWhole, factsSaveProblem, EDITABLE, ENUM_KEYS, shareUrlProblem, DEFAULTS, Settings, fromWindow, loadSettings, secretsUnprotected, secretsWaiting, unlockSecrets, sanitize, saveSettings, secretsOf, songSourceReady, styleEnv, topicList, toServerEnv, writeMyPack, serverSettingsSignature, styleFileName, styleFileOf, VERTICAL_BUBBLE_SCALE, MAX_CANVAS_RATIO, MAX_CANVAS_SIDE, MIN_CANVAS_SIDE } from "./settings";
+import { canvasProblem, customFactsProblem, factsAreWhole, factsSaveProblem, EDITABLE, ENUM_KEYS, shareUrlProblem, wnpProblem, DEFAULTS, Settings, fromWindow, loadSettings, secretsUnprotected, secretsWaiting, unlockSecrets, sanitize, saveSettings, secretsOf, songSourceReady, styleEnv, topicList, toServerEnv, writeMyPack, serverSettingsSignature, styleFileName, styleFileOf, VERTICAL_BUBBLE_SCALE, MAX_CANVAS_RATIO, MAX_CANVAS_SIDE, MIN_CANVAS_SIDE } from "./settings";
 
 const file = path.join(dir, "settings.json");
 const paths = { modelsDir: "/models", logDir: "/logs", topicsDir: "/facts", clientId: "client-1" };
@@ -385,6 +385,42 @@ describe("toServerEnv", () => {
     expect(sanitize({ ...DEFAULTS, aiQuality: undefined as never }).aiQuality).toBe("standard");
     expect(fromWindow({ aiQuality: "high" })).toEqual({ aiQuality: "high" });
     expect(fromWindow({ aiQuality: 2 })).toEqual({});
+  });
+});
+
+describe("What's Now Playing's live connection", () => {
+  const wnp = { ...DEFAULTS, songSource: "whatsnowplaying" as const };
+
+  it("is ready with nothing typed: this computer and the usual port", () => {
+    expect(songSourceReady(wnp)).toBe(true);
+    const env = toServerEnv(wnp, paths);
+    expect(env).toMatchObject({ SONG_SOURCE: "whatsnowplaying", WNP_HOST: "127.0.0.1", WNP_PORT: "8899" });
+    for (const other of ["NOW_PLAYING_PRESET", "SSL_ACCESS_TOKEN", "SE_JWT"]) expect(env[other]).toBeUndefined();
+    expect(toServerEnv(DEFAULTS, paths).WNP_HOST).toBeUndefined();
+  });
+
+  it("takes the computer and port from the window, saves them, and restarts the server on them", () => {
+    const changes = fromWindow({ songSource: "whatsnowplaying", wnpHost: "192.168.1.20", wnpPort: 9000 });
+    const typed = sanitize({ ...DEFAULTS, ...changes });
+    saveSettings(typed);
+    expect(loadSettings()).toMatchObject({ songSource: "whatsnowplaying", wnpHost: "192.168.1.20", wnpPort: 9000 });
+    expect(toServerEnv(typed, paths)).toMatchObject({ WNP_HOST: "192.168.1.20", WNP_PORT: "9000" });
+    const sig = (s: Settings) => serverSettingsSignature(toServerEnv(s, paths), s);
+    expect(sig({ ...typed, wnpPort: 9001 })).not.toBe(sig(typed));
+    expect(sig({ ...typed, wnpHost: "dj-laptop" })).not.toBe(sig(typed));
+  });
+
+  it("refuses what the server couldn't use, and never starts it on such a value", () => {
+    for (const wnpHost of ["", "dj-laptop.local", "192.168.1.20", "::1"]) expect(wnpProblem({ wnpHost, wnpPort: 8899 })).toBeNull();
+    for (const wnpHost of ["http://192.168.1.20", "192.168.1.20:8899", "my laptop", "999.1.1.1"]) {
+      expect(wnpProblem({ wnpHost })).toMatch(/just its name or address/);
+      expect(sanitize({ ...wnp, wnpHost }).wnpHost).toBe("");
+    }
+    for (const wnpPort of [0, 70000, 88.5, NaN]) {
+      expect(wnpProblem({ wnpPort })).toMatch(/from 1 to 65535/);
+      expect(sanitize({ ...wnp, wnpPort }).wnpPort).toBe(8899);
+    }
+    expect(wnpProblem({})).toBeNull();
   });
 });
 

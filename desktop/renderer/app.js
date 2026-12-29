@@ -179,11 +179,13 @@
   const onStreamElements = () => state?.settings.songSource === "streamelements";
   /** A text file another app writes the song to: nothing to sign in to */
   const onFile = () => state?.settings.songSource === "nowplaying";
+  /** What's Now Playing's live connection: nothing to sign in to either */
+  const onWnp = () => state?.settings.songSource === "whatsnowplaying";
   /** A preset's file needs no choosing; any other app's does */
   const fileChosen = () => state.settings.nowPlayingPreset !== "none" || !!state.settings.nowPlayingFile;
-  const channelName = () => (onFile() ? "" : onStreamElements() ? state.settings.seChannel : state.settings.channel);
+  const channelName = () => (onFile() || onWnp() ? "" : onStreamElements() ? state.settings.seChannel : state.settings.channel);
   /** The song source can start: its token saved, or its file chosen */
-  const connected = () => (onFile() ? fileChosen() : onStreamElements() ? state.settings.seJwtSet : state.settings.tokenSet);
+  const connected = () => (onWnp() || (onFile() ? fileChosen() : onStreamElements() ? state.settings.seJwtSet : state.settings.tokenSet));
 
   // --- Setup: step 1, connect ---
 
@@ -230,6 +232,7 @@
     const source = $('input[name="setup-source"]:checked').value;
     $("#se-box").hidden = source !== "streamelements";
     $("#np-box").hidden = source !== "nowplaying";
+    $("#wnp-box").hidden = source !== "whatsnowplaying";
     $("#ssl-box").hidden = source !== "streamersonglist";
   }
   for (const r of $$('input[name="setup-source"]')) r.addEventListener("change", showSourceBox);
@@ -266,6 +269,13 @@
     toStreamStep();
   });
 
+  $("#setup-wnp-connect").addEventListener("click", async () => {
+    const saved = await api.saveSettings({ songSource: "whatsnowplaying", wnpHost: $("#setup-wnp-host").value.trim(), wnpPort: Number($("#setup-wnp-port").value) });
+    if (saved.error) return setResult($("#setup-wnp-result"), saved.error, "bad");
+    state = saved;
+    toStreamStep();
+  });
+
   $("#setup-se-test").addEventListener("click", async () => {
     const result = $("#setup-se-result");
     setResult(result, "Checking...");
@@ -287,6 +297,7 @@
   function toStreamStep() {
     $("#connected-as").textContent = onFile()
       ? ({ streamling: "✓ Following Streamling's file.", nightbot: "✓ Following Nightbot's song file.", whatsnowplaying: "✓ Following What's Now Playing's file.", virtualdj: "✓ Following VirtualDJ's history." }[state.settings.nowPlayingPreset] ?? "✓ Following your file.")
+      : onWnp() ? "✓ Following What's Now Playing."
       : onStreamElements()
         ? `✓ Connected to StreamElements${channelName() ? " as " + channelName() : ""}.`
         : state.settings.channel ? `✓ Connected to ${state.settings.channel}.` : "✓ Connected.";
@@ -344,7 +355,7 @@
     $("#setup-originals").checked = state.settings.originals;
     $("#setup-livelearns").checked = state.settings.liveLearns;
     // Live learns are StreamerSongList's: StreamElements requests are always videos, and a file has no list
-    $("#setup-livelearns-row").hidden = onStreamElements() || onFile();
+    $("#setup-livelearns-row").hidden = onStreamElements() || onFile() || onWnp();
     $("#setup-myoriginals").value = state.settings.myOriginals.join("\n");
     renderSetupOriginals();
     $("#setup-originals-box").hidden = !state.settings.originals;
@@ -487,7 +498,7 @@
       obs: obsConnected(status),
       obsGrace: runningSince > 0 && Date.now() - runningSince < OBS_GRACE_MS,
       downloading: state.settings.ai === "builtin" && !state.modelReady,
-      rejected: !onFile() && (state.signInExpired || status.health?.status === "unauthorized"),
+      rejected: !onFile() && !onWnp() && (state.signInExpired || status.health?.status === "unauthorized"),
     };
     renderLights(status, seen);
     renderBanner(status, seen);
@@ -514,7 +525,7 @@
     else if (h.status === "ok" && h.songStale) setStatusLight("light-songlist", "warn", "Song may have changed");
     else if (h.status === "ok" && h.lastQueueFetchAgeMs !== null) {
       setStatusLight("light-songlist", "ok", h.currentSong
-        ? (onFile() ? "Following your file" : onStreamElements() ? "Following your song requests" : "Following your queue")
+        ? (onFile() ? "Following your file" : onWnp() ? "Following What's Now Playing" : onStreamElements() ? "Following your song requests" : "Following your queue")
         : (onFile() ? "Watching your file" : "Connected"));
     }
     else setStatusLight("light-songlist", "warn", "Reconnecting");
@@ -1018,7 +1029,7 @@
       closeSongList();
       $("#song-facts-title").textContent = "a song";
       // StreamElements has no song list to pick from
-      $("#sf-title-hint").textContent = onFile() ? "as it appears in your file"
+      $("#sf-title-hint").textContent = onFile() ? "as it appears in your file" : onWnp() ? "as it appears in What's Now Playing"
         : onStreamElements() ? "as it appears on the request" : "type a few letters to pick it from your song list";
       for (const id of ["#sf-title", "#sf-artist", "#sf-writers", "#sf-link"]) $(id).value = "";
       setFactBoxes([]);
@@ -1244,7 +1255,7 @@
       e.currentTarget.before(result);
       if (await doSignIn(e.currentTarget, result)) renderNotices();
     });
-    if (onFile()) {
+    if (onFile() || onWnp()) {
       // Nothing to sign in to
     } else if (onStreamElements()) {
       if (state.signInExpired) add("warn", "BubbleFacts couldn't read your saved StreamElements token. Paste it again in Settings.", "Open Settings", () => show("settings"));
@@ -1599,7 +1610,7 @@
         if (!r.ok) return r.reason;
         changes.seChannel = r.channel;
       }
-    } else {
+    } else if (changes.songSource === "streamersonglist") {
       if (switching && !changes.token && !state.settings.tokenSet) return "Sign in with StreamerSongList first, or paste a token.";
     }
     if (changes.token) {
@@ -1712,15 +1723,17 @@
     const source = form.elements.songSource.value;
     const se = source === "streamelements";
     const file = source === "nowplaying";
+    const wnp = source === "whatsnowplaying";
     $("#s-se-box").hidden = !se;
-    $("#s-ssl-box").hidden = se || file;
+    $("#s-ssl-box").hidden = se || file || wnp;
     $("#s-np-box").hidden = !file;
+    $("#s-wnp-box").hidden = !wnp;
     $("#s-np-other").hidden = form.elements.nowPlayingPreset.value !== "none";
     // A card's file shows only on the picked card
     for (const c of $$("[data-np-card]")) c.hidden = c.dataset.npCard !== form.elements.nowPlayingPreset.value;
-    $("#s-livelearns-row").hidden = se || file;
+    $("#s-livelearns-row").hidden = se || file || wnp;
     // The saved connection's line describes only its own source; a file's choices say it themselves
-    $("#s-signed-in").hidden = file || source !== state.settings.songSource;
+    $("#s-signed-in").hidden = file || wnp || source !== state.settings.songSource;
   }
   for (const r of form.elements.songSource) r.addEventListener("change", showSettingsSource);
   for (const r of form.elements.nowPlayingPreset) r.addEventListener("change", showSettingsSource);
@@ -1819,6 +1832,9 @@
       $("#setup-se-channel").value = state.settings.seChannel || "";
       if (onStreamElements()) $('input[name="setup-source"][value="streamelements"]').checked = true;
       if (onFile()) $('input[name="setup-source"][value="nowplaying"]').checked = true;
+      if (onWnp()) $('input[name="setup-source"][value="whatsnowplaying"]').checked = true;
+      $("#setup-wnp-host").value = state.settings.wnpHost;
+      $("#setup-wnp-port").value = state.settings.wnpPort;
       setupFile = state.settings.nowPlayingFile;
       $(`input[name="setup-np"][value="${state.settings.nowPlayingPreset}"]`).checked = true;
       $("#setup-np-format").value = state.settings.nowPlayingFormat;

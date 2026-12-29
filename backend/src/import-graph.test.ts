@@ -85,6 +85,8 @@ const AROUND_THE_PIPELINE = [
   "centrifugo-client",
   "now-playing-file",
   "now-playing-folder",
+  "whatsnowplaying-client",
+  "whatsnowplaying-address",
   "obs-streaming",
   "share-song-facts",
   "shown-log",

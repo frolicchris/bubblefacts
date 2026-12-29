@@ -47,6 +47,14 @@ describe("the dashboard banner", () => {
   });
 });
 
+it("says what to do when What's Now Playing isn't running, never that a song list is down", () => {
+  const closed = view({ source: "whatsnowplaying", songListDown: true, health: {}, status: { state: "running", message: "Reconnecting to What's Now Playing" } });
+  expect(banner.bannerFor(closed)).toEqual({
+    kind: "warn", title: "Reconnecting",
+    detail: "Reconnecting to What's Now Playing. Open it if it's closed, and check that its web server is on. BubbleFacts keeps trying.",
+  });
+});
+
 describe("a song left on the list, with no OBS connected", () => {
   const stale = { health: { currentSong: "Paper Lanterns", songStale: STALE }, obs: false };
 

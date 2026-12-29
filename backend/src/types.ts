@@ -24,7 +24,7 @@ export interface SSLSong {
   videoId?: string;
 }
 
-// --- Queue shapes: StreamerSongList's API, also filled by StreamElements and the now playing file ---
+// --- Queue shapes: StreamerSongList's API, also filled by StreamElements, What's Now Playing and the now playing file ---
 
 /** API `QueueSong`; its id is the entry's `songId` */
 export interface SSLQueueSong {
@@ -36,10 +36,14 @@ export interface SSLQueueSong {
   artistUncertain?: boolean;
   /** Set by StreamElements */
   videoId?: string;
+  /** Set by What's Now Playing when it knows them; kept with the entry, not used in lookup yet (#661) */
+  isrc?: string[];
+  musicbrainzRecordingId?: string;
+  musicbrainzArtistIds?: string[];
   comment?: string | null;
   /** API shape, not read */
   duration?: number | null;
-  /** StreamElements: the video's length; now playing file: null. Read by `staleAfterMs` (stale-song.ts) */
+  /** StreamElements: the video's length; What's Now Playing: the track's, when known; now playing file: null. Read by `staleAfterMs` (stale-song.ts) */
   durationSeconds?: number | null;
   timesPlayed?: number;
   /** API shape, not read */

@@ -22,6 +22,8 @@ const form: Changes = {
   nowPlayingPreset: "none",
   nowPlayingFile: "/Music/song.txt",
   nowPlayingFormat: "title",
+  wnpHost: "dj-laptop",
+  wnpPort: "9000",
   displayName: "Tester",
 };
 
@@ -52,6 +54,11 @@ describe("which song source fields are saved", () => {
     expect(Object.keys(ssl).sort()).toEqual(["channel", "displayName", "songSource", "token", "tokenKind"]);
     const se = sourceChanges({ ...form, songSource: "streamelements" });
     expect(Object.keys(se).sort()).toEqual(["displayName", "seChannel", "seJwt", "songSource"]);
+  });
+
+  it("saves only the computer and port with What's Now Playing", () => {
+    const wnp = sourceChanges({ ...form, songSource: "whatsnowplaying" });
+    expect(Object.keys(wnp).sort()).toEqual(["displayName", "songSource", "wnpHost", "wnpPort"]);
   });
 
   it("does not change what it is given", () => {

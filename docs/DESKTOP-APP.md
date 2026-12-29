@@ -61,9 +61,19 @@ What's different with StreamElements:
 - There are no live learns, so that setting is hidden.
 - If StreamElements stops accepting the token (you reset it, say), the Songs light says **Paste a new token in Settings**, and the dashboard asks for a new one.
 
+## Following What's Now Playing instead
+
+**What's Now Playing** is its own song source, for DJs using version 4 or newer. It's in the first setup step and in Settings.
+
+- The server connects to What's Now Playing's own web server (`SONG_SOURCE=whatsnowplaying`) and hears each track the moment it's announced. The steps and rules are in [CONFIG.md](CONFIG.md#whats-now-playing).
+- Two settings, both filled in: the computer it runs on (empty means this one) and the port (8899). A web address, or a port typed after the name, is refused with a message saying what to type.
+- While What's Now Playing is closed, the Songs light says **Reconnecting** and the dashboard says to open it and check its web server. The fact server isn't restarted for that.
+- Nothing to sign in to, so no sign-in notices, and the live learns setting is hidden. The computer and port are left out of backups, as every song source's settings are.
+- The **What's Now Playing** choice under **Now playing file** is the older way, through its text file. It works as before.
+
 ## Following a now playing file instead
 
-A third song source, **Now playing file**, for musicians and DJs whose music app or helper tool writes the song that's playing to a text file. It's in the first setup step and in Settings. The steps for streamers are in the setup guide, under
+Another song source, **Now playing file**, for musicians and DJs whose music app or helper tool writes the song that's playing to a text file. It's in the first setup step and in Settings. The steps for streamers are in the setup guide, under
 [Follow a now playing file instead](https://bubblefacts.frolic.org/guide.html#song-list-file).
 
 - **Streamling** is one click: the server reads Streamling's own file in the Documents folder (`NOW_PLAYING_PRESET=streamling`), which is "Artist - Title", or a YouTube title like "Song - Official Music Video". The app shows the folder it reads and says it's Windows only.

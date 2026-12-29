@@ -67,7 +67,7 @@ describe("what links a setting from the window to the server", () => {
   it("only sends the server names it reads", () => {
     const paths = { modelsDir: "/models", logDir: "/logs", topicsDir: "/topics", clientId: "made-up-client", documentsDir: "/Documents" };
     const variants: Array<Partial<Settings>> = [];
-    for (const songSource of ["streamersonglist", "streamelements", "nowplaying"] as const)
+    for (const songSource of ["streamersonglist", "streamelements", "nowplaying", "whatsnowplaying"] as const)
       for (const nowPlayingPreset of ["streamling", "nightbot", "whatsnowplaying", "none"] as const)
         for (const ai of ["builtin", "groq", "anthropic", "ollama"] as const)
           for (const tokenKind of ["oauth", "streamer"] as const)

@@ -10,7 +10,7 @@
    */
   function bannerFor(v) {
     const status = v.status, h = v.health || {}, twitch = v.twitch || {};
-    const onStreamElements = v.source === "streamelements", onFile = v.source === "nowplaying";
+    const onStreamElements = v.source === "streamelements", onFile = v.source === "nowplaying", onWnp = v.source === "whatsnowplaying";
     const running = status.state === "running";
     const warn = (title, detail) => ({ kind: "warn", title, detail });
     if (status.state === "failing") return { kind: "bad", title: "Something's wrong", detail: status.message + ". BubbleFacts keeps trying on its own. If this doesn't clear, use Report a problem under Help." };
@@ -32,6 +32,7 @@
     if (running && !v.obs) return warn("Add BubbleFacts to OBS", "Drag the tile below into OBS's Sources list, or open OBS if it's closed.");
     if (running && status.message) {
       // The sign-in was checked and holds: StreamerSongList itself is down or slow
+      if (onWnp) return warn("Reconnecting", status.message + ". Open it if it's closed, and check that its web server is on. BubbleFacts keeps trying.");
       return warn("Reconnecting", v.songListDown && !onStreamElements && !onFile
         ? "StreamerSongList isn't answering right now. Your sign-in is fine, so there's nothing to do: BubbleFacts keeps trying."
         : status.message + ".");

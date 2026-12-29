@@ -139,6 +139,12 @@ describe("beta test reports", () => {
     expect(fields.source).toBe("Now playing file");
   });
 
+  it("names What's Now Playing's live connection as the song source", () => {
+    const fields = decode(betaReportUrl({ version, build: version, systemVersion: "15.3.0", songSource: "whatsnowplaying", logLines: ["x"], secrets: [] }));
+    expect(options("source")).toContain(fields.source);
+    expect(fields.source).toBe("What's Now Playing");
+  });
+
   it("names Nightbot as the song source when its preset is chosen", () => {
     const fields = decode(betaReportUrl({ version, build: version, systemVersion: "15.3.0", songSource: "nowplaying", nowPlayingPreset: "nightbot", logLines: ["x"], secrets: [] }));
     expect(options("source")).toContain(fields.source);

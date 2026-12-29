@@ -7,6 +7,7 @@
     streamersonglist: ["channel", "token", "tokenKind"],
     streamelements: ["seChannel", "seJwt"],
     nowplaying: ["nowPlayingPreset", "nowPlayingFile", "nowPlayingFormat"],
+    whatsnowplaying: ["wnpHost", "wnpPort"],
   };
   /** Only "Another app's file" asks for a file and its line format; the presets know both */
   const OWN_FILE_FIELDS = ["nowPlayingFile", "nowPlayingFormat"];

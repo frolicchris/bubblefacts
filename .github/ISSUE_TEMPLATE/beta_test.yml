@@ -95,6 +95,7 @@ body:
       options:
         - StreamerSongList
         - StreamElements
+        - What's Now Playing
         - Now playing file
         - Now playing file (Nightbot)
         - Now playing file (What's Now Playing)
