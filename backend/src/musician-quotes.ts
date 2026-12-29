@@ -45,7 +45,9 @@ const SWEARING = /\b(?:\w*fuck\w*|\w*shit\w*|piss\w*|bitch\w*|bastards?|ass|assh
 const NAMES_THE_SONG = /\b(?:the|this) (?:song|track|tune|melody|chorus|lyrics?|riff|title)\b/i;
 const POINTS_BACK = /\b(?:that|there|those|then|he|she|they|him|her|them)\b/i;
 // Points at something the bubble doesn't show: "like that", "the movie", "another [title]", an unnamed "him"
-const UNSEEN = /\blike that\b|\bthat(?:'s)?\s+(?:is|was|far|probably|one)\b|\bthat's\s+(?:beautiful|great|good|nice)\b|\b(?:the|this) (?:movie|film|album|record|book|picture|dichotomy)\b(?! (?:compan|label|store|deal))|\b(?:a|such a) record of\b|\banother \[|\bany song\b|^One day when\b/i;
+const UNSEEN = /\blike that\b|\bthat(?:'s)?\s+(?:is|was|far|probably|one)\b|\bthat's\s+(?:beautiful|great|good|nice)\b|\b(?:the|this) (?:movie|film|album|record|book|picture|dichotomy)\b(?! (?:compan|label|store|deal))|\b(?:a|such a) record of\b|\banother \[|\bany song\b|\banother song\b|\bout of it\b|\bwhat it was\b|\bsomething that had\b|^One day when\b/i;
+// Talk from release week, stale by the time it's shown
+const DATED = /\b(?:weeks?|months?) ago\b|\btomorrow\b|\bcan't wait\b|\bwe(?:'ll| will) be\b/i;
 const LYRIC = /\s\/\s|\/\s*\p{Lu}|\n/u;
 
 export interface MusicianQuote {
@@ -187,7 +189,7 @@ export function musicianQuotes(full: string, artists: string[], names: string[] 
       if (!words || (/\btold\b/.test(before) && /\byou\b/i.test(words))) continue;
       const text = `${who}: "${words}"`;
       const known = [...names, who];
-      if (UNSEEN.test(words) || SOUR.test(words) || SWEARING.test(words) || ABOUT_THE_VIDEO.test(words) || notForStream(text) || standardBreach(text, known) || namesIdentity(text, known) || neutralBreach(text, known)) continue;
+      if (UNSEEN.test(words) || DATED.test(words) || SOUR.test(words) || SWEARING.test(words) || ABOUT_THE_VIDEO.test(words) || notForStream(text) || standardBreach(text, known) || namesIdentity(text, known) || neutralBreach(text, known)) continue;
       if (!out.some((q) => q.text === text)) out.push({ text, evidence: `${before.trim()} ${m[0]}`.trim() });
     }
   }

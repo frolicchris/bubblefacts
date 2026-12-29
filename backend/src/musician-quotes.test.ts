@@ -67,7 +67,7 @@ describe("musicianQuotes", () => {
   });
 
   it("leaves out words that point at something the bubble doesn't show", () => {
-    for (const words of ["I didn't want to sing like that my whole life.", "I had seen the movie, and the riff stuck with me.", "I actually tried to find another [title] for the song."]) {
+    for (const words of ["I didn't want to sing like that my whole life.", "I had seen the movie, and the riff stuck with me.", "I actually tried to find another [title] for the song.", "I came out of it angry, and I wrote a song.", "I wrote the song about six months ago."]) {
       expect(texts(article(`Velden said, "${words}"`))).toEqual([]);
     }
   });
