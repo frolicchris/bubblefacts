@@ -161,6 +161,9 @@ facts aren't covered by copyright, but wording taken from an article can be.
 **Copy credit line**, under **Help and troubleshooting** in the app, copies this line:
 `Song facts from Wikipedia (CC BY-SA 4.0), Wikidata and MusicBrainz, shown with BubbleFacts.`
 (Not legal advice, and a credit line alone doesn't settle every possible use.)
+**Copy the last stream's facts**, next to it, copies every fact your last stream
+showed, song by song, each with its source and link, for a post or a video
+description.
 
 Built with Llama. The app's built-in AI is Meta's Llama 3.2 3B, used under the
 [Llama 3.2 Community License](https://www.llama.com/llama3_2/license/). With

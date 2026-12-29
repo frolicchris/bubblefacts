@@ -11,6 +11,7 @@ import { NowPlayingFileSource } from "./now-playing-file";
 import { WhatsNowPlayingClient } from "./whatsnowplaying-client";
 import { factsTookLine, listeningLine } from "./listening";
 import { factsForReplay, prepareSong, prepModelName, releasePrepModel, streamModelName, aiTimeFor, paceReport, allowedFacts, forgetTwitchAbout, pulledWithWrong, positionsFor, primeFacts, showsBanner, recentShown, restoreRecent, forgetSong, selfTest, setCurrentSong, generateFacts, factStats, markWrong, outcomeFor, ownFactKind, STRUCTURED, unmarkWrong, warmUpBuiltin, spotsForSong, verticalPositionsFor } from "./fact-generator";
+import { checkSetup } from "./setup-check";
 import { connectAboutAsker, onAboutAnswer } from "./twitch-about";
 import { factsOff, findSongFacts, saveSongFacts, setFactsOff, songFactsProblem } from "./song-facts";
 import { songSearchRoute } from "./song-search";
@@ -612,7 +613,9 @@ function takeWrong(song: SSLSong, fact: Fact, playing: boolean) {
     if (!gone.some((f) => f.text === text)) gone.push(fact);
     for (const f of gone) broadcast({ type: "remove_fact", song, text: f.text });
     pulled = gone.length - 1;
+    shown.wrong(song, gone);
   } else {
+    shown.wrong(song, [fact]);
     earlier = earlier.map((e) => (sameSong(e.song, song) ? { ...e, facts: e.facts.filter((f) => f.text !== text) } : e));
     if (lastSent.song) remember(lastSent.song, lastSent.facts ?? []);
   }
@@ -651,7 +654,13 @@ control.post("/unwrong", (req, res) => {
     return;
   }
   unmarkWrong(song, article);
+  shown.undoWrong();
   res.json({ restored: true });
+});
+
+// "Check my setup": one small request to the AI and to each fact source
+control.post("/check-setup", async (_req, res) => {
+  res.json({ checks: await checkSetup() });
 });
 
 // The smoke test's check that the AI writes and screening keeps real captions

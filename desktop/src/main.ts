@@ -16,7 +16,7 @@ import { installOverlay, OVERLAY_FILE, VERTICAL_OVERLAY_FILE } from "./overlay";
 import { WrongKeyListener } from "./handsfree";
 import { CHANGELOG_URL, readWhatsNew, WhatsNew, whatsNewOnStart } from "./whats-new";
 import { presetFoldersShown } from "./now-playing-folder";
-import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, wrongFactUrl } from "./reports";
+import { AiredFact, airedFrom, betaReportText, betaReportUrl, problemReportText, problemReportUrl, streamFactsText, wrongFactUrl } from "./reports";
 import { errorDetail, plainError, PlainOptions, plainWithDetail } from "./plain-errors";
 import { pullOllamaModel, PullStalled } from "./ollama-pull";
 import { buildInfo, versionLabel } from "./build";
@@ -557,13 +557,13 @@ function applyStartAtLogin(): void {
 }
 
 /** Ask the running server for something only the app may ask (`/control/<pathname>`); null on failure */
-async function control(pathname: string, body: unknown = {}): Promise<Record<string, unknown> | null> {
+async function control(pathname: string, body: unknown = {}, timeoutMs = 3_000): Promise<Record<string, unknown> | null> {
   try {
     const res = await fetch(`http://127.0.0.1:${supervisor.status.port}/control/${pathname}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-BubbleFacts": "1" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(3_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (res.ok) return (await res.json()) as Record<string, unknown>;
     // A refusal with a reason (a fact too long to save) goes to the window to show
@@ -1061,6 +1061,11 @@ handle("report-beta", () =>
     })
   )
 );
+/** "Check my setup": the fact server's checks of the AI and fact sources, or null when it isn't running */
+handle("check-setup", async () => {
+  const answer = await control("check-setup", {}, 15_000);
+  return Array.isArray(answer?.checks) ? answer.checks : null;
+});
 /** The same reports as text to paste anywhere: no GitHub account needed */
 handle("copy-report", async (_e, kind: unknown) => {
   const common = { logLines: supervisor.lines, secrets: secretsOf(settings) };
@@ -1070,6 +1075,12 @@ handle("copy-report", async (_e, kind: unknown) => {
       ? betaReportText({ ...common, version: app.getVersion(), build: versionWithBuild(), systemVersion: process.getSystemVersion(), songSource: settings.songSource, nowPlayingPreset: settings.nowPlayingPreset })
       : problemReportText({ ...common, version: versionWithBuild(), ai: settings.ai, aired, storeApp: isStoreApp() })
   );
+});
+/** The facts the last stream showed, as text to paste; how many were copied */
+handle("copy-stream-facts", async () => {
+  const { text, count } = streamFactsText(await airedFacts());
+  if (count) clipboard.writeText(text);
+  return count;
 });
 handle("report-fact", async (_e, song: string, fact: string) =>
   openExternal(wrongFactUrl({ song, fact, version: versionWithBuild(), logLines: supervisor.lines, secrets: secretsOf(settings), aired: await airedFacts() }))
