@@ -52,6 +52,12 @@ describe("musicianQuotes", () => {
     for (const t of texts(article(`Velden said, "I wrote the chorus on a broken piano. ${long}"`))) expect(t.length).toBeLessThanOrEqual(160);
   });
 
+  it("leaves out words that point at something the bubble doesn't show", () => {
+    for (const words of ["I didn't want to sing like that my whole life.", "I had seen the movie, and the riff stuck with me.", "I actually tried to find another [title] for the song."]) {
+      expect(texts(article(`Velden said, "${words}"`))).toEqual([]);
+    }
+  });
+
   it("marks a quote that starts mid-sentence", () => {
     expect(texts(article(`Velden has said that "it was the first song we recorded in the new studio."`))).toEqual([`Mara Velden: "...it was the first song we recorded in the new studio."`]);
   });
