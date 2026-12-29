@@ -1201,7 +1201,7 @@
     button.disabled = true;
     setResult($("#report-result"), "Checking your setup. This takes up to 10 seconds.");
     list.hidden = true;
-    const checks = await api.checkSetup();
+    const checks = await api.checkSetup().catch(() => null); // no answer reads as the server not running
     const songs = light("light-songlist");
     const stream = light("light-obs");
     list.replaceChildren(

@@ -13,7 +13,7 @@ afterEach(() => {
 
 describe("Check my setup", () => {
   it("says each service answered, with how long it took", async () => {
-    const results = await checkSetup({ ask: async () => "ready", get: answer() });
+    const results = await checkSetup({ ask: async () => ({ text: "ready" }), get: answer() });
     expect(results.map((r) => r.name)).toEqual(["AI", "Wikipedia", "Wikidata", "MusicBrainz"]);
     expect(results.every((r) => r.ok)).toBe(true);
     expect(results[0].says).toMatch(/^Anthropic answered in \d+\.\d s\.$/);
@@ -34,10 +34,10 @@ describe("Check my setup", () => {
 
   it("a blocked fact source says what's missing without it, and never blames a key", async () => {
     const blocked = jest.fn(async () => { throw Object.assign(new TypeError("fetch failed"), { cause: new Error("getaddrinfo ENOTFOUND en.wikipedia.org") }); }) as unknown as typeof fetch;
-    const [, wikipedia] = await checkSetup({ ask: async () => "ready", get: blocked });
+    const [, wikipedia] = await checkSetup({ ask: async () => ({ text: "ready" }), get: blocked });
     expect(wikipedia.ok).toBe(false);
     expect(wikipedia.says).toBe("Wikipedia can't be reached from this computer. A school or work network, or a firewall, may be blocking it. Without it, facts will come from Wikidata, MusicBrainz and your own facts only.");
-    const [, refused] = await checkSetup({ ask: async () => "ready", get: answer(403) });
+    const [, refused] = await checkSetup({ ask: async () => ({ text: "ready" }), get: answer(403) });
     expect(refused.says).not.toMatch(/key/);
   });
 
@@ -46,6 +46,28 @@ describe("Check my setup", () => {
     const ask = jest.fn();
     expect(await checkAI(ask)).toMatchObject({ ok: true });
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("an AI that answers with nothing isn't ready", async () => {
+    const ai = await checkAI(async () => ({ text: " " }));
+    expect(ai).toEqual({ name: "AI", ok: false, says: "Anthropic sent back an empty answer. Try again, and if it keeps happening, choose another model or AI in Settings." });
+  });
+
+  it("MusicBrainz asking to slow down reads as busy, not broken", async () => {
+    const results = await checkSetup({ ask: async () => ({ text: "ready" }), get: answer(503) });
+    expect(results[3].says).toMatch(/^MusicBrainz is busy/);
+  });
+
+  it("gives up its turn on the built-in AI once its time is over, so it never holds up a song", async () => {
+    jest.useFakeTimers();
+    const askAI = jest.requireMock("./ai-client").askAI as jest.Mock;
+    askAI.mockReturnValue(new Promise(() => undefined));
+    const pending = checkAI();
+    const turn = askAI.mock.calls[0][1] as { obsolete: () => boolean };
+    expect(turn.obsolete()).toBe(false);
+    jest.advanceTimersByTime(CHECK_MS);
+    await pending;
+    expect(turn.obsolete()).toBe(true);
   });
 
   it("names being out of credit and being busy apart", () => {
