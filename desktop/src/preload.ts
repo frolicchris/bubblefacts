@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld("bubbleFacts", {
   reportProblem: () => ipcRenderer.invoke("report-problem"),
   reportBeta: () => ipcRenderer.invoke("report-beta"),
   copyReport: (kind: "problem" | "beta") => ipcRenderer.invoke("copy-report", kind),
+  copyStreamFacts: () => ipcRenderer.invoke("copy-stream-facts"),
   reportFact: (song: string, fact: string) => ipcRenderer.invoke("report-fact", song, fact),
   wrongFact: (fact: string, song?: unknown, live?: boolean) => ipcRenderer.invoke("mark-wrong", fact, song, live === true),
   unwrongFact: (article: string, song: unknown) => ipcRenderer.invoke("unmark-wrong", article, song),

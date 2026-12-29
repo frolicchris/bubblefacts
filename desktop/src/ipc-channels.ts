@@ -32,6 +32,7 @@ export type AskChannel =
   | "report-problem"
   | "report-beta"
   | "copy-report"
+  | "copy-stream-facts"
   | "report-fact"
   | "mark-wrong"
   | "unmark-wrong"
