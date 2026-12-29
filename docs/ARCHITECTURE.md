@@ -135,7 +135,7 @@ sign-ins and the built-in AI. Its design decisions are in
 
 | File | Job |
 |---|---|
-| `desktop/src/main.ts` | The app itself: window, tray, starting and restarting the server, and the requests from the window (`handle`, which checks each comes from the app's own window). A feature in its own file registers its messages through the `handle` main.ts passes in (`preparing.ts`, `self-update.ts`, `backup-restore.ts`). |
+| `desktop/src/main.ts` | The app itself: window, tray, starting and restarting the server, and the requests from the window (`handle`, which checks each comes from the app's own window). A feature in its own file registers its messages through the `handle` main.ts passes in (`preparing.ts`, `self-update.ts`, `backup-restore.ts`, `ai-licia-connect.ts`). |
 | `desktop/src/preload.ts` | The only functions the window can call, passed through to `main.ts`. |
 | `desktop/src/ipc-channels.ts` | The names of the messages between the window and `main.ts`, declared once. Types only: the sandboxed preload script can't load a local file. |
 | `desktop/renderer/index.html`, `app.js`, `app.css` | The window: setup, dashboard, Your songs, settings and About. Plain JavaScript, no build step. `songs-report.js` words the Your songs screen, `banner.js` decides which notice the dashboard banner shows, `a11y.js` holds the screen reader announcements and `song-source.js` which Settings fields go with each song source. |
@@ -153,6 +153,7 @@ sign-ins and the built-in AI. Its design decisions are in
 | `desktop/src/reports.ts` | The prefilled GitHub reports, with secrets removed. |
 | `desktop/src/plain-errors.ts` | Turns errors into plain words: what happened and what to do. |
 | `desktop/src/preparing.ts` | **Prepare my songs** in the app: when the computer is free (OBS closed, no overlay, plugged in), starting and stopping it, and its window messages. |
+| `desktop/src/ai-licia-connect.ts` | **Connect ai_licia**: asks ai_licia Desktop on this computer for the channel name and key that sharing song facts needs, and its window message. |
 | `desktop/src/whats-new.ts` | The "What's new" highlights shown once after an update, from `desktop/renderer/whats-new.json`. |
 | `desktop/src/build.ts`, `autostart.ts`, `atomic-write.ts` | Which build this is (release or test build), starting at login on Linux, and crash-safe file writes. |
 

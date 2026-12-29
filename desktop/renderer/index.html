@@ -688,6 +688,11 @@
           <legend>Share with other apps</legend>
           <label class="inline"><input name="shareFacts" type="checkbox" aria-describedby="s-share-hint"> Share song facts with other apps</label>
           <p class="hint indent" id="s-share-hint">An app that takes song context can use the song's facts to answer chat's questions. Only the song, its facts and the name of the next song in your queue are sent, to the address you enter here. Off until you turn it on.</p>
+          <div class="toolbar indent">
+            <button type="button" class="ghost" id="s-ai-licia" aria-describedby="s-ai-licia-hint">Connect ai_licia</button>
+            <span id="s-ai-licia-result" class="result" role="status"></span>
+          </div>
+          <p class="hint indent" id="s-ai-licia-hint">BubbleFacts works with ai_licia. Open ai_licia Desktop on this computer and sign in, click <strong>Connect ai_licia</strong>, then choose <strong>Allow</strong> in ai_licia's window. That fills in and saves the address, channel name and key, and turns sharing on. ai_licia gives one kind of access today: full access to its API for your account. BubbleFacts uses it only to share your songs and their facts.</p>
           <div id="s-share-box" class="indent">
             <label for="s-share-url">Address <span class="hint">the web address the other app gives you, starting with https://</span></label>
             <input id="s-share-url" name="shareUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://">
