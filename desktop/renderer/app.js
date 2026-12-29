@@ -1653,7 +1653,7 @@
     button.dataset.running = "1";
     const result = $("#s-ai-licia-result");
     setResult(result, "Waiting for you to choose Allow in ai_licia's window...");
-    const r = await api.connectAiLicia();
+    const r = await api.connectAiLicia().catch(() => ({ ok: false, message: "BubbleFacts couldn't ask ai_licia. Quit and reopen BubbleFacts, then try again." }));
     delete button.dataset.running;
     if (r.state) {
       // Saved already: these fields show it; other edits stay as typed
